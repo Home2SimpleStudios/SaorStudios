@@ -1,0 +1,97 @@
+/* Top bar. */
+
+.topbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  height: var(--topbar-h);
+  padding: 0 var(--space-1) 0 var(--space-2);
+}
+.topbar-section { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
+.topbar-start { gap: var(--space-2); }
+.topbar-center { justify-content: center; }
+.topbar-end { justify-content: flex-end; gap: var(--space-1-5); }
+.topbar-end .btn { height: var(--control-h-md); }
+
+/* Brand */
+.brand { display: flex; align-items: center; gap: var(--space-2); flex: none; padding-right: var(--space-1); }
+.brand-wordmark {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.01em;
+}
+.logo-mark { flex: none; }
+.logo-mark-tile { fill: var(--accent); }
+.logo-mark-clips { fill: var(--text-on-accent); }
+
+/* Editable project name */
+.project-name { display: flex; align-items: center; gap: 0; min-width: 0; }
+.project-name-input {
+  min-width: 6ch;
+  max-width: 280px;
+  height: var(--control-h-sm);
+  padding: 0 var(--space-1-5);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  font-weight: var(--font-weight-medium);
+  color: var(--text);
+  text-overflow: ellipsis;
+}
+.project-name-input:hover { background: var(--surface-2); }
+.project-name-input:focus { background: var(--surface-2); border-color: var(--accent-border); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+.save-state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-size-sm);
+  color: var(--text-subtle);
+  white-space: nowrap;
+}
+.save-state.is-saving { color: var(--text-muted); }
+.save-state.is-error { color: var(--danger); }
+
+/* Agent pill */
+.agent-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  height: var(--control-h-sm);
+  padding: 0 var(--space-3) 0 var(--space-2);
+  margin-left: var(--space-1);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border);
+  background: var(--surface-1);
+  color: var(--text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  transition: background-color var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease);
+}
+.agent-pill:hover { background: var(--surface-3); color: var(--text); }
+.agent-pill--acting { color: var(--text); border-color: color-mix(in srgb, var(--agent) 45%, var(--border)); }
+.agent-pill--disconnected .status-dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--text-subtle); }
+.agent-pill .icon { color: var(--text-subtle); }
+.agent-pill--acting .icon { color: var(--agent); }
+
+/* Record button: red dot instead of an icon */
+.record-dot {
+  width: 10px;
+  height: 10px;
+  margin-right: 2px;
+  border-radius: 50%;
+  background: var(--record);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--record) 25%, transparent);
+}
+.record-btn .btn-label { display: inline-flex; align-items: center; gap: var(--space-1-5); }
+
+/* Narrow windows: drop secondary text */
+@media (max-width: 1240px) {
+  .save-state span { display: none; }
+  .agent-pill-label { max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+}
+@media (max-width: 1120px) {
+  .brand-wordmark { display: none; }
+}

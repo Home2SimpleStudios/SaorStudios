@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 168 32">
+  <!-- Clipwright lockup: mark + wordmark (wordmark set in Inter Semibold, outlined via font fallback). -->
+  <rect width="32" height="32" rx="8" fill="#ff8a3d"/>
+  <g fill="#1d1105">
+    <rect x="7" y="8" width="10" height="4" rx="2"/>
+    <rect x="19" y="8" width="6" height="4" rx="2"/>
+    <rect x="7" y="14" width="6" height="4" rx="2"/>
+    <rect x="7" y="20" width="18" height="4" rx="2"/>
+  </g>
+  <text x="42" y="22.5" font-family="Inter, system-ui, sans-serif" font-size="19" font-weight="650" letter-spacing="-0.3" fill="#e9ebf0">Clipwright</text>
+</svg>

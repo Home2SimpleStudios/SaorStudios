@@ -1,0 +1,153 @@
+/* Preview panel: viewport, stage, selection overlay, transport. */
+
+.preview-viewport {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background: var(--stage-backdrop);
+  container-type: size;
+  overflow: hidden;
+}
+
+/* The stage keeps the project aspect ratio (set --stage-aspect inline for non-16:9 projects). */
+.stage {
+  --stage-aspect: 16 / 9;
+  --stage-ratio: 1.7778;
+  position: relative;
+  aspect-ratio: var(--stage-aspect);
+  width: min(calc(100cqw - 2 * var(--space-6)), calc((100cqh - 2 * var(--space-6)) * var(--stage-ratio)));
+  box-shadow: 0 0 0 1px var(--border), var(--shadow-2);
+  touch-action: none; /* pointer drags move clips, not the page */
+  user-select: none;
+}
+.stage-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Zoomed (50/100/200 %): the stage has a fixed width and the viewport scrolls (pan with
+   scrollbars, middle-drag or the hand tool). Auto margins centre it while it fits. */
+.preview-viewport.is-zoomed { display: grid; place-items: normal; overflow: auto; }
+.preview-viewport.is-zoomed .stage { margin: auto; flex: none; }
+
+/* In-place text editing (double-click a text clip). */
+.stage-text-editor {
+  position: absolute;
+  z-index: 1;
+  padding: var(--space-1);
+  border: 1.5px solid var(--selection);
+  border-radius: var(--radius-xs);
+  background: var(--media-scrim);
+  color: var(--media-scrim-text);
+  font-family: var(--font-sans);
+  line-height: 1.2;
+  resize: both;
+  outline: none;
+}
+
+/* Smart guides while moving a clip. */
+.stage-snap-guide { position: absolute; pointer-events: none; background: var(--snap-guide); }
+.stage-snap-guide--x { top: 0; bottom: 0; width: 1px; margin-left: -0.5px; }
+.stage-snap-guide--y { left: 0; right: 0; height: 1px; margin-top: -0.5px; }
+
+.preview:fullscreen { border-radius: 0; }
+
+/* Guides */
+.stage-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.25) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.25) 1px, transparent 1px);
+  background-size: calc(100% / 3) calc(100% / 3);
+}
+.stage-safe-area { position: absolute; inset: 5%; border: 1px dashed rgba(255, 255, 255, 0.5); pointer-events: none; }
+.stage-safe-area span { position: absolute; inset: 5.5%; border: 1px dashed rgba(255, 255, 255, 0.35); }
+
+/* --- Selection overlay --- */
+.stage-selection {
+  position: absolute;
+  outline: 1.5px solid var(--selection);
+  pointer-events: none;
+  transform-origin: center;
+}
+.stage-handle {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  background: var(--knob);
+  border: 1.5px solid var(--selection);
+  border-radius: 2px;
+  pointer-events: auto;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+.stage-handle--nw { left: 0; top: 0; cursor: nwse-resize; }
+.stage-handle--n { left: 50%; top: 0; cursor: ns-resize; }
+.stage-handle--ne { left: 100%; top: 0; cursor: nesw-resize; }
+.stage-handle--e { left: 100%; top: 50%; cursor: ew-resize; }
+.stage-handle--se { left: 100%; top: 100%; cursor: nwse-resize; }
+.stage-handle--s { left: 50%; top: 100%; cursor: ns-resize; }
+.stage-handle--sw { left: 0; top: 100%; cursor: nesw-resize; }
+.stage-handle--w { left: 0; top: 50%; cursor: ew-resize; }
+.stage-handle--rotate { left: 50%; top: -24px; border-radius: 50%; cursor: grab; }
+.stage-selection.is-locked { outline-style: dashed; }
+.stage-rotate-stem { position: absolute; left: 50%; top: -20px; height: 20px; width: 1.5px; margin-left: -0.75px; background: var(--selection); }
+.stage-selection-label {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 8px);
+  transform: translateX(-50%);
+  padding: 1px 6px;
+  border-radius: var(--radius-xs);
+  background: var(--selection);
+  color: var(--text-on-accent);
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+}
+
+/* --- Transport --- */
+.transport {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+  height: 48px;
+  padding: 0 var(--space-2) 0 var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+}
+.transport-side { display: flex; align-items: center; gap: var(--space-0-5); min-width: 0; }
+.transport-side--end { justify-content: flex-end; }
+.transport-controls { display: flex; align-items: center; gap: var(--space-1); }
+.transport-play {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin: 0 var(--space-1);
+  border-radius: 50%;
+  background: var(--text);
+  color: var(--surface-1);
+  transition: transform var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease);
+}
+.transport-play:hover { transform: scale(1.05); }
+.transport-play:active { transform: scale(0.97); }
+.transport-play .icon { width: 16px; height: 16px; fill: currentColor; }
+.transport-timecode { display: inline-flex; align-items: baseline; gap: var(--space-1-5); white-space: nowrap; font-size: var(--font-size-md); }
+.transport-current { color: var(--text); font-weight: var(--font-weight-medium); }
+.transport-sep, .transport-total { color: var(--text-subtle); }
+.transport .select { width: 76px; }
+.transport .transport-volume { width: 64px; flex: none; margin-right: var(--space-1); }
+
+@media (max-width: 1240px) {
+  .transport-total, .transport-sep, .transport-volume { display: none; }
+}

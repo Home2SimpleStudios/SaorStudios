@@ -1,0 +1,3056 @@
+{
+ "_comment": "Shared test vectors for clipwright/core/timing.py and web/js/core/timing.js. fn is the Python name (JS uses camelCase). Numbers compare with tolerance 1e-9. Text measure: width(s) = len(s) * charWidth * fontSize (fontSize from the measure spec, else the text's fontSize). 'pluck' maps a list of clips to that field.",
+ "cases": [
+  {
+   "description": "ease linear at u=-0.5",
+   "fn": "ease",
+   "args": [
+    "linear",
+    -0.5
+   ],
+   "expected": 0.0
+  },
+  {
+   "description": "ease linear at u=0",
+   "fn": "ease",
+   "args": [
+    "linear",
+    0
+   ],
+   "expected": 0
+  },
+  {
+   "description": "ease linear at u=0.25",
+   "fn": "ease",
+   "args": [
+    "linear",
+    0.25
+   ],
+   "expected": 0.25
+  },
+  {
+   "description": "ease linear at u=0.5",
+   "fn": "ease",
+   "args": [
+    "linear",
+    0.5
+   ],
+   "expected": 0.5
+  },
+  {
+   "description": "ease linear at u=0.75",
+   "fn": "ease",
+   "args": [
+    "linear",
+    0.75
+   ],
+   "expected": 0.75
+  },
+  {
+   "description": "ease linear at u=1",
+   "fn": "ease",
+   "args": [
+    "linear",
+    1
+   ],
+   "expected": 1
+  },
+  {
+   "description": "ease linear at u=1.5",
+   "fn": "ease",
+   "args": [
+    "linear",
+    1.5
+   ],
+   "expected": 1.0
+  },
+  {
+   "description": "ease easeIn at u=-0.5",
+   "fn": "ease",
+   "args": [
+    "easeIn",
+    -0.5
+   ],
+   "expected": 0.0
+  },
+  {
+   "description": "ease easeIn at u=0",
+   "fn": "ease",
+   "args": [
+    "easeIn",
+    0
+   ],
+   "expected": 0
+  },
+  {
+   "description": "ease easeIn at u=0.25",
+   "fn": "ease",
+   "args": [
+    "easeIn",
+    0.25
+   ],
+   "expected": 0.0625
+  },
+  {
+   "description": "ease easeIn at u=0.5",
+   "fn": "ease",
+   "args": [
+    "easeIn",
+    0.5
+   ],
+   "expected": 0.25
+  },
+  {
+   "description": "ease easeIn at u=0.75",
+   "fn": "ease",
+   "args": [
+    "easeIn",
+    0.75
+   ],
+   "expected": 0.5625
+  },
+  {
+   "description": "ease easeIn at u=1",
+   "fn": "ease",
+   "args": [
+    "easeIn",
+    1
+   ],
+   "expected": 1
+  },
+  {
+   "description": "ease easeIn at u=1.5",
+   "fn": "ease",
+   "args": [
+    "easeIn",
+    1.5
+   ],
+   "expected": 1.0
+  },
+  {
+   "description": "ease easeOut at u=-0.5",
+   "fn": "ease",
+   "args": [
+    "easeOut",
+    -0.5
+   ],
+   "expected": 0.0
+  },
+  {
+   "description": "ease easeOut at u=0",
+   "fn": "ease",
+   "args": [
+    "easeOut",
+    0
+   ],
+   "expected": 0
+  },
+  {
+   "description": "ease easeOut at u=0.25",
+   "fn": "ease",
+   "args": [
+    "easeOut",
+    0.25
+   ],
+   "expected": 0.4375
+  },
+  {
+   "description": "ease easeOut at u=0.5",
+   "fn": "ease",
+   "args": [
+    "easeOut",
+    0.5
+   ],
+   "expected": 0.75
+  },
+  {
+   "description": "ease easeOut at u=0.75",
+   "fn": "ease",
+   "args": [
+    "easeOut",
+    0.75
+   ],
+   "expected": 0.9375
+  },
+  {
+   "description": "ease easeOut at u=1",
+   "fn": "ease",
+   "args": [
+    "easeOut",
+    1
+   ],
+   "expected": 1
+  },
+  {
+   "description": "ease easeOut at u=1.5",
+   "fn": "ease",
+   "args": [
+    "easeOut",
+    1.5
+   ],
+   "expected": 1.0
+  },
+  {
+   "description": "ease easeInOut at u=-0.5",
+   "fn": "ease",
+   "args": [
+    "easeInOut",
+    -0.5
+   ],
+   "expected": 0.0
+  },
+  {
+   "description": "ease easeInOut at u=0",
+   "fn": "ease",
+   "args": [
+    "easeInOut",
+    0
+   ],
+   "expected": 0
+  },
+  {
+   "description": "ease easeInOut at u=0.25",
+   "fn": "ease",
+   "args": [
+    "easeInOut",
+    0.25
+   ],
+   "expected": 0.15625
+  },
+  {
+   "description": "ease easeInOut at u=0.5",
+   "fn": "ease",
+   "args": [
+    "easeInOut",
+    0.5
+   ],
+   "expected": 0.5
+  },
+  {
+   "description": "ease easeInOut at u=0.75",
+   "fn": "ease",
+   "args": [
+    "easeInOut",
+    0.75
+   ],
+   "expected": 0.84375
+  },
+  {
+   "description": "ease easeInOut at u=1",
+   "fn": "ease",
+   "args": [
+    "easeInOut",
+    1
+   ],
+   "expected": 1
+  },
+  {
+   "description": "ease easeInOut at u=1.5",
+   "fn": "ease",
+   "args": [
+    "easeInOut",
+    1.5
+   ],
+   "expected": 1.0
+  },
+  {
+   "description": "ease hold at u=-0.5",
+   "fn": "ease",
+   "args": [
+    "hold",
+    -0.5
+   ],
+   "expected": 0.0
+  },
+  {
+   "description": "ease hold at u=0",
+   "fn": "ease",
+   "args": [
+    "hold",
+    0
+   ],
+   "expected": 0.0
+  },
+  {
+   "description": "ease hold at u=0.25",
+   "fn": "ease",
+   "args": [
+    "hold",
+    0.25
+   ],
+   "expected": 0.0
+  },
+  {
+   "description": "ease hold at u=0.5",
+   "fn": "ease",
+   "args": [
+    "hold",
+    0.5
+   ],
+   "expected": 0.0
+  },
+  {
+   "description": "ease hold at u=0.75",
+   "fn": "ease",
+   "args": [
+    "hold",
+    0.75
+   ],
+   "expected": 0.0
+  },
+  {
+   "description": "ease hold at u=1",
+   "fn": "ease",
+   "args": [
+    "hold",
+    1
+   ],
+   "expected": 0.0
+  },
+  {
+   "description": "ease hold at u=1.5",
+   "fn": "ease",
+   "args": [
+    "hold",
+    1.5
+   ],
+   "expected": 0.0
+  },
+  {
+   "description": "no keyframes -> base",
+   "fn": "keyframe_value",
+   "args": [
+    [],
+    2.0,
+    42.0
+   ],
+   "expected": 42.0
+  },
+  {
+   "description": "null keyframes -> base",
+   "fn": "keyframe_value",
+   "args": [
+    null,
+    2.0,
+    42.0
+   ],
+   "expected": 42.0
+  },
+  {
+   "description": "keyframe curve at local 0",
+   "fn": "keyframe_value",
+   "args": [
+    [
+     {
+      "time": 1,
+      "value": 100,
+      "easing": "linear"
+     },
+     {
+      "time": 3,
+      "value": 300,
+      "easing": "easeIn"
+     },
+     {
+      "time": 5,
+      "value": 0,
+      "easing": "hold"
+     },
+     {
+      "time": 6,
+      "value": 50,
+      "easing": "linear"
+     }
+    ],
+    0,
+    -1.0
+   ],
+   "expected": 100
+  },
+  {
+   "description": "keyframe curve at local 1",
+   "fn": "keyframe_value",
+   "args": [
+    [
+     {
+      "time": 1,
+      "value": 100,
+      "easing": "linear"
+     },
+     {
+      "time": 3,
+      "value": 300,
+      "easing": "easeIn"
+     },
+     {
+      "time": 5,
+      "value": 0,
+      "easing": "hold"
+     },
+     {
+      "time": 6,
+      "value": 50,
+      "easing": "linear"
+     }
+    ],
+    1,
+    -1.0
+   ],
+   "expected": 100
+  },
+  {
+   "description": "keyframe curve at local 2",
+   "fn": "keyframe_value",
+   "args": [
+    [
+     {
+      "time": 1,
+      "value": 100,
+      "easing": "linear"
+     },
+     {
+      "time": 3,
+      "value": 300,
+      "easing": "easeIn"
+     },
+     {
+      "time": 5,
+      "value": 0,
+      "easing": "hold"
+     },
+     {
+      "time": 6,
+      "value": 50,
+      "easing": "linear"
+     }
+    ],
+    2,
+    -1.0
+   ],
+   "expected": 200.0
+  },
+  {
+   "description": "keyframe curve at local 3",
+   "fn": "keyframe_value",
+   "args": [
+    [
+     {
+      "time": 1,
+      "value": 100,
+      "easing": "linear"
+     },
+     {
+      "time": 3,
+      "value": 300,
+      "easing": "easeIn"
+     },
+     {
+      "time": 5,
+      "value": 0,
+      "easing": "hold"
+     },
+     {
+      "time": 6,
+      "value": 50,
+      "easing": "linear"
+     }
+    ],
+    3,
+    -1.0
+   ],
+   "expected": 300.0
+  },
+  {
+   "description": "keyframe curve at local 4",
+   "fn": "keyframe_value",
+   "args": [
+    [
+     {
+      "time": 1,
+      "value": 100,
+      "easing": "linear"
+     },
+     {
+      "time": 3,
+      "value": 300,
+      "easing": "easeIn"
+     },
+     {
+      "time": 5,
+      "value": 0,
+      "easing": "hold"
+     },
+     {
+      "time": 6,
+      "value": 50,
+      "easing": "linear"
+     }
+    ],
+    4,
+    -1.0
+   ],
+   "expected": 225.0
+  },
+  {
+   "description": "keyframe curve at local 5",
+   "fn": "keyframe_value",
+   "args": [
+    [
+     {
+      "time": 1,
+      "value": 100,
+      "easing": "linear"
+     },
+     {
+      "time": 3,
+      "value": 300,
+      "easing": "easeIn"
+     },
+     {
+      "time": 5,
+      "value": 0,
+      "easing": "hold"
+     },
+     {
+      "time": 6,
+      "value": 50,
+      "easing": "linear"
+     }
+    ],
+    5,
+    -1.0
+   ],
+   "expected": 0.0
+  },
+  {
+   "description": "keyframe curve at local 5.5",
+   "fn": "keyframe_value",
+   "args": [
+    [
+     {
+      "time": 1,
+      "value": 100,
+      "easing": "linear"
+     },
+     {
+      "time": 3,
+      "value": 300,
+      "easing": "easeIn"
+     },
+     {
+      "time": 5,
+      "value": 0,
+      "easing": "hold"
+     },
+     {
+      "time": 6,
+      "value": 50,
+      "easing": "linear"
+     }
+    ],
+    5.5,
+    -1.0
+   ],
+   "expected": 0.0
+  },
+  {
+   "description": "keyframe curve at local 6",
+   "fn": "keyframe_value",
+   "args": [
+    [
+     {
+      "time": 1,
+      "value": 100,
+      "easing": "linear"
+     },
+     {
+      "time": 3,
+      "value": 300,
+      "easing": "easeIn"
+     },
+     {
+      "time": 5,
+      "value": 0,
+      "easing": "hold"
+     },
+     {
+      "time": 6,
+      "value": 50,
+      "easing": "linear"
+     }
+    ],
+    6,
+    -1.0
+   ],
+   "expected": 50
+  },
+  {
+   "description": "keyframe curve at local 9",
+   "fn": "keyframe_value",
+   "args": [
+    [
+     {
+      "time": 1,
+      "value": 100,
+      "easing": "linear"
+     },
+     {
+      "time": 3,
+      "value": 300,
+      "easing": "easeIn"
+     },
+     {
+      "time": 5,
+      "value": 0,
+      "easing": "hold"
+     },
+     {
+      "time": 6,
+      "value": 50,
+      "easing": "linear"
+     }
+    ],
+    9,
+    -1.0
+   ],
+   "expected": 50
+  },
+  {
+   "description": "single keyframe holds everywhere",
+   "fn": "keyframe_value",
+   "args": [
+    [
+     {
+      "time": 2,
+      "value": 7,
+      "easing": "linear"
+     }
+    ],
+    0.5,
+    0.0
+   ],
+   "expected": 7
+  },
+  {
+   "description": "easeOut segment",
+   "fn": "keyframe_value",
+   "args": [
+    [
+     {
+      "time": 0,
+      "value": 0,
+      "easing": "easeOut"
+     },
+     {
+      "time": 2,
+      "value": 10,
+      "easing": "linear"
+     }
+    ],
+    0.5,
+    0.0
+   ],
+   "expected": 4.375
+  },
+  {
+   "description": "easeInOut segment",
+   "fn": "keyframe_value",
+   "args": [
+    [
+     {
+      "time": 0,
+      "value": 0,
+      "easing": "easeInOut"
+     },
+     {
+      "time": 2,
+      "value": 10,
+      "easing": "linear"
+     }
+    ],
+    1.5,
+    0.0
+   ],
+   "expected": 8.4375
+  },
+  {
+   "description": "clip at rest: base values",
+   "fn": "resolve_visual",
+   "args": [
+    {
+     "id": "c",
+     "type": "image",
+     "start": 10.0,
+     "duration": 4.0,
+     "x": 960.0,
+     "y": 540.0,
+     "scale": 1.0,
+     "rotation": 0.0,
+     "opacity": 1.0,
+     "keyframes": {},
+     "transitionIn": null,
+     "transitionOut": null
+    },
+    11.0,
+    {
+     "width": 1920,
+     "height": 1080
+    }
+   ],
+   "expected": {
+    "x": 960.0,
+    "y": 540.0,
+    "scale": 1.0,
+    "rotation": 0.0,
+    "opacity": 1.0
+   }
+  },
+  {
+   "description": "keyframed x and opacity",
+   "fn": "resolve_visual",
+   "args": [
+    {
+     "id": "c",
+     "type": "image",
+     "start": 10.0,
+     "duration": 4.0,
+     "x": 960.0,
+     "y": 540.0,
+     "scale": 1.0,
+     "rotation": 0.0,
+     "opacity": 1.0,
+     "keyframes": {
+      "x": [
+       {
+        "time": 0,
+        "value": 0,
+        "easing": "linear"
+       },
+       {
+        "time": 2,
+        "value": 1920,
+        "easing": "linear"
+       }
+      ],
+      "opacity": [
+       {
+        "time": 1,
+        "value": 1,
+        "easing": "linear"
+       },
+       {
+        "time": 3,
+        "value": 0,
+        "easing": "easeIn"
+       }
+      ]
+     },
+     "transitionIn": null,
+     "transitionOut": null
+    },
+    12.5,
+    {
+     "width": 1920,
+     "height": 1080
+    }
+   ],
+   "expected": {
+    "x": 1920.0,
+    "y": 540.0,
+    "scale": 1.0,
+    "rotation": 0.0,
+    "opacity": 0.25
+   }
+  },
+  {
+   "description": "fade in 1s at local 0",
+   "fn": "resolve_visual",
+   "args": [
+    {
+     "id": "c",
+     "type": "image",
+     "start": 10.0,
+     "duration": 4.0,
+     "x": 960.0,
+     "y": 540.0,
+     "scale": 1.0,
+     "rotation": 0.0,
+     "opacity": 1.0,
+     "keyframes": {},
+     "transitionIn": {
+      "type": "fade",
+      "duration": 1.0
+     },
+     "transitionOut": null
+    },
+    10,
+    {
+     "width": 1920,
+     "height": 1080
+    }
+   ],
+   "expected": {
+    "x": 960.0,
+    "y": 540.0,
+    "scale": 1.0,
+    "rotation": 0.0,
+    "opacity": 0.0
+   }
+  },
+  {
+   "description": "fade in 1s at local 0.25",
+   "fn": "resolve_visual",
+   "args": [
+    {
+     "id": "c",
+     "type": "image",
+     "start": 10.0,
+     "duration": 4.0,
+     "x": 960.0,
+     "y": 540.0,
+     "scale": 1.0,
+     "rotation": 0.0,
+     "opacity": 1.0,
+     "keyframes": {},
+     "transitionIn": {
+      "type": "fade",
+      "duration": 1.0
+     },
+     "transitionOut": null
+    },
+    10.25,
+    {
+     "width": 1920,
+     "height": 1080
+    }
+   ],
+   "expected": {
+    "x": 960.0,
+    "y": 540.0,
+    "scale": 1.0,
+    "rotation": 0.0,
+    "opacity": 0.15625
+   }
+  },
+  {
+   "description": "fade in 1s at local 0.5",
+   "fn": "resolve_visual",
+   "args": [
+    {
+     "id": "c",
+     "type": "image",
+     "start": 10.0,
+     "duration": 4.0,
+     "x": 960.0,
+     "y": 540.0,
+     "scale": 1.0,
+     "rotation": 0.0,
+     "opacity": 1.0,
+     "keyframes": {},
+     "transitionIn": {
+      "type": "fade",
+      "duration": 1.0
+     },
+     "transitionOut": null
+    },
+    10.5,
+    {
+     "width": 1920,
+     "height": 1080
+    }
+   ],
+   "expected": {
+    "x": 960.0,
+    "y": 540.0,
+    "scale": 1.0,
+    "rotation": 0.0,
+    "opacity": 0.5
+   }
+  },
+  {
+   "description": "fade in 1s at local 1.0",
+   "fn": "resolve_visual",
+   "args": [
+    {
+     "id": "c",
+     "type": "image",
+     "start": 10.0,
+     "duration": 4.0,
+     "x": 960.0,
+     "y": 540.0,
+     "scale": 1.0,
+     "rotation": 0.0,
+     "opacity": 1.0,
+     "keyframes": {},
+     "transitionIn": {
+      "type": "fade",
+      "duration": 1.0
+     },
+     "transitionOut": null
+    },
+    11.0,
+    {
+     "width": 1920,
+     "height": 1080
+    }
+   ],
+   "expected": {
+    "x": 960.0,
+    "y": 540.0,
+    "scale": 1.0,
+    "rotation": 0.0,
+    "opacity": 1.0
+   }
+  },
+  {
+   "description": "fade in 1s at local 2.0",
+   "fn": "resolve_visual",
+   "args": [
+    {
+     "id": "c",
+     "type": "image",
+     "start": 10.0,
+     "duration": 4.0,
+     "x": 960.0,
+     "y": 540.0,
+     "scale": 1.0,
+     "rotation": 0.0,
+     "opacity": 1.0,
+     "keyframes": {},
+     "transitionIn": {
+      "type": "fade",
+      "duration": 1.0
+     },
+     "transitionOut": null
+    },
+    12.0,
+    {
+     "width": 1920,
+     "height": 1080
+    }
+   ],
+   "expected": {
+    "x": 960.0,
+    "y": 540.0,
+    "scale": 1.0,
+    "rotation": 0.0,
+    "opacity": 1.0
+   }
+  },
+  {
+   "description": "slide-left in at 25%",
+   "fn": "resolve_visual",
+   "args": [
+    {
+     "id": "c",
+     "type": "image",
+     "start": 10.0,
+     "duration": 4.0,
+     "x": 960.0,
+     "y": 540.0,
+     "scale": 1.0,
+     "rotation": 0.0,
+     "opacity": 1.0,
+     "keyframes": {},
+     "transitionIn": {
+      "type": "slide-left",
+      "duration": 2.0
+     },
+     "transitionOut": null
+    },
+    10.5,
+    {
+     "width": 1920,
+     "height": 1080
+    }
+   ],
+   "expected": {
+    "x": 2580.0,
+    "y": 540.0,
+    "scale": 1.0,
+    "rotation": 0.0,
+    "opacity": 1.0
+   }
+  },
+  {
+   "description": "slide-left out with 0.5s left",
+   "fn": "resolve_visual",
+   "args": [
+    {
+     "id": "c",
+     "type": "image",
+     "start": 10.0,
+     "duration": 4.0,
+     "x": 960.0,
+     "y": 540.0,
+     "scale": 1.0,
+     "rotation": 0.0,
+     "opacity": 1.0,
+     "keyframes": {},
+     "transitionIn": null,
+     "transitionOut": {
+      "type": "slide-left",
+      "duration": 2.0
+     }
+    },
+    13.5,
+    {
+     "width": 1920,
+     "height": 1080
+    }
+   ],
+   "expected": {
+    "x": -660.0,
+    "y": 540.0,
+    "scale": 1.0,
+    "rotation": 0.0,
+    "opacity": 1.0
+   }
+  },
+  {
+   "description": "slide-right in at 25%",
+   "fn": "resolve_visual",
+   "args": [
+    {
+     "id": "c",
+     "type": "image",
+     "start": 10.0,
+     "duration": 4.0,
+     "x": 960.0,
+     "y": 540.0,
+     "scale": 1.0,
+     "rotation": 0.0,
+     "opacity": 1.0,
+     "keyframes": {},
+     "transitionIn": {
+      "type": "slide-right",
+      "duration": 2.0
+     },
+     "transitionOut": null
+    },
+    10.5,
+    {
+     "width": 1920,
+     "height": 1080
+    }
+   ],
+   "expected": {
+    "x": -660.0,
+    "y": 540.0,
+    "scale": 1.0,
+    "rotation": 0.0,
+    "opacity": 1.0
+   }
+  },
+  {
+   "description": "slide-right out with 0.5s left",
+   "fn": "resolve_visual",
+   "args": [
+    {
+     "id": "c",
+     "type": "image",
+     "start": 10.0,
+     "duration": 4.0,
+     "x": 960.0,
+     "y": 540.0,
+     "scale": 1.0,
+     "rotation": 0.0,
+     "opacity": 1.0,
+     "keyframes": {},
+     "transitionIn": null,
+     "transitionOut": {
+      "type": "slide-right",
+      "duration": 2.0
+     }
+    },
+    13.5,
+    {
+     "width": 1920,
+     "height": 1080
+    }
+   ],
+   "expected": {
+    "x": 2580.0,
+    "y": 540.0,
+    "scale": 1.0,
+    "rotation": 0.0,
+    "opacity": 1.0
+   }
+  },
+  {
+   "description": "slide-up in at 25%",
+   "fn": "resolve_visual",
+   "args": [
+    {
+     "id": "c",
+     "type": "image",
+     "start": 10.0,
+     "duration": 4.0,
+     "x": 960.0,
+     "y": 540.0,
+     "scale": 1.0,
+     "rotation": 0.0,
+     "opacity": 1.0,
+     "keyframes": {},
+     "transitionIn": {
+      "type": "slide-up",
+      "duration": 2.0
+     },
+     "transitionOut": null
+    },
+    10.5,
+    {
+     "width": 1920,
+     "height": 1080
+    }
+   ],
+   "expected": {
+    "x": 960.0,
+    "y": 1451.25,
+    "scale": 1.0,
+    "rotation": 0.0,
+    "opacity": 1.0
+   }
+  },
+  {
+   "description": "slide-up out with 0.5s left",
+   "fn": "resolve_visual",
+   "args": [
+    {
+     "id": "c",
+     "type": "image",
+     "start": 10.0,
+     "duration": 4.0,
+     "x": 960.0,
+     "y": 540.0,
+     "scale": 1.0,
+     "rotation": 0.0,
+     "opacity": 1.0,
+     "keyframes": {},
+     "transitionIn": null,
+     "transitionOut": {
+      "type": "slide-up",
+      "duration": 2.0
+     }
+    },
+    13.5,
+    {
+     "width": 1920,
+     "height": 1080
+    }
+   ],
+   "expected": {
+    "x": 960.0,
+    "y": -371.25,
+    "scale": 1.0,
+    "rotation": 0.0,
+    "opacity": 1.0
+   }
+  },
+  {
+   "description": "slide-down in at 25%",
+   "fn": "resolve_visual",
+   "args": [
+    {
+     "id": "c",
+     "type": "image",
+     "start": 10.0,
+     "duration": 4.0,
+     "x": 960.0,
+     "y": 540.0,
+     "scale": 1.0,
+     "rotation": 0.0,
+     "opacity": 1.0,
+     "keyframes": {},
+     "transitionIn": {
+      "type": "slide-down",
+      "duration": 2.0
+     },
+     "transitionOut": null
+    },
+    10.5,
+    {
+     "width": 1920,
+     "height": 1080
+    }
+   ],
+   "expected": {
+    "x": 960.0,
+    "y": -371.25,
+    "scale": 1.0,
+    "rotation": 0.0,
+    "opacity": 1.0
+   }
+  },
+  {
+   "description": "slide-down out with 0.5s left",
+   "fn": "resolve_visual",
+   "args": [
+    {
+     "id": "c",
+     "type": "image",
+     "start": 10.0,
+     "duration": 4.0,
+     "x": 960.0,
+     "y": 540.0,
+     "scale": 1.0,
+     "rotation": 0.0,
+     "opacity": 1.0,
+     "keyframes": {},
+     "transitionIn": null,
+     "transitionOut": {
+      "type": "slide-down",
+      "duration": 2.0
+     }
+    },
+    13.5,
+    {
+     "width": 1920,
+     "height": 1080
+    }
+   ],
+   "expected": {
+    "x": 960.0,
+    "y": 1451.25,
+    "scale": 1.0,
+    "rotation": 0.0,
+    "opacity": 1.0
+   }
+  },
+  {
+   "description": "zoom in at 25%",
+   "fn": "resolve_visual",
+   "args": [
+    {
+     "id": "c",
+     "type": "image",
+     "start": 10.0,
+     "duration": 4.0,
+     "x": 960.0,
+     "y": 540.0,
+     "scale": 1.0,
+     "rotation": 0.0,
+     "opacity": 1.0,
+     "keyframes": {},
+     "transitionIn": {
+      "type": "zoom",
+      "duration": 2.0
+     },
+     "transitionOut": null
+    },
+    10.5,
+    {
+     "width": 1920,
+     "height": 1080
+    }
+   ],
+   "expected": {
+    "x": 960.0,
+    "y": 540.0,
+    "scale": 0.578125,
+    "rotation": 0.0,
+    "opacity": 0.15625
+   }
+  },
+  {
+   "description": "zoom out with 0.5s left",
+   "fn": "resolve_visual",
+   "args": [
+    {
+     "id": "c",
+     "type": "image",
+     "start": 10.0,
+     "duration": 4.0,
+     "x": 960.0,
+     "y": 540.0,
+     "scale": 1.0,
+     "rotation": 0.0,
+     "opacity": 1.0,
+     "keyframes": {},
+     "transitionIn": null,
+     "transitionOut": {
+      "type": "zoom",
+      "duration": 2.0
+     }
+    },
+    13.5,
+    {
+     "width": 1920,
+     "height": 1080
+    }
+   ],
+   "expected": {
+    "x": 960.0,
+    "y": 540.0,
+    "scale": 0.578125,
+    "rotation": 0.0,
+    "opacity": 0.15625
+   }
+  },
+  {
+   "description": "fade in at 25%",
+   "fn": "resolve_visual",
+   "args": [
+    {
+     "id": "c",
+     "type": "image",
+     "start": 10.0,
+     "duration": 4.0,
+     "x": 960.0,
+     "y": 540.0,
+     "scale": 1.0,
+     "rotation": 0.0,
+     "opacity": 1.0,
+     "keyframes": {},
+     "transitionIn": {
+      "type": "fade",
+      "duration": 2.0
+     },
+     "transitionOut": null
+    },
+    10.5,
+    {
+     "width": 1920,
+     "height": 1080
+    }
+   ],
+   "expected": {
+    "x": 960.0,
+    "y": 540.0,
+    "scale": 1.0,
+    "rotation": 0.0,
+    "opacity": 0.15625
+   }
+  },
+  {
+   "description": "fade out with 0.5s left",
+   "fn": "resolve_visual",
+   "args": [
+    {
+     "id": "c",
+     "type": "image",
+     "start": 10.0,
+     "duration": 4.0,
+     "x": 960.0,
+     "y": 540.0,
+     "scale": 1.0,
+     "rotation": 0.0,
+     "opacity": 1.0,
+     "keyframes": {},
+     "transitionIn": null,
+     "transitionOut": {
+      "type": "fade",
+      "duration": 2.0
+     }
+    },
+    13.5,
+    {
+     "width": 1920,
+     "height": 1080
+    }
+   ],
+   "expected": {
+    "x": 960.0,
+    "y": 540.0,
+    "scale": 1.0,
+    "rotation": 0.0,
+    "opacity": 0.15625
+   }
+  },
+  {
+   "description": "in and out overlap on a short clip",
+   "fn": "resolve_visual",
+   "args": [
+    {
+     "id": "c",
+     "type": "image",
+     "start": 10.0,
+     "duration": 1.0,
+     "x": 960.0,
+     "y": 540.0,
+     "scale": 1.0,
+     "rotation": 0.0,
+     "opacity": 1.0,
+     "keyframes": {},
+     "transitionIn": {
+      "type": "fade",
+      "duration": 1.0
+     },
+     "transitionOut": {
+      "type": "zoom",
+      "duration": 1.0
+     }
+    },
+    10.5,
+    {
+     "width": 1920,
+     "height": 1080
+    }
+   ],
+   "expected": {
+    "x": 960.0,
+    "y": 540.0,
+    "scale": 0.75,
+    "rotation": 0.0,
+    "opacity": 0.25
+   }
+  },
+  {
+   "description": "transition multiplies keyframed scale",
+   "fn": "resolve_visual",
+   "args": [
+    {
+     "id": "c",
+     "type": "image",
+     "start": 10.0,
+     "duration": 4.0,
+     "x": 960.0,
+     "y": 540.0,
+     "scale": 1.0,
+     "rotation": 0.0,
+     "opacity": 1.0,
+     "keyframes": {
+      "scale": [
+       {
+        "time": 0,
+        "value": 2,
+        "easing": "linear"
+       }
+      ]
+     },
+     "transitionIn": {
+      "type": "zoom",
+      "duration": 1.0
+     },
+     "transitionOut": null
+    },
+    10.5,
+    {
+     "width": 1920,
+     "height": 1080
+    }
+   ],
+   "expected": {
+    "x": 960.0,
+    "y": 540.0,
+    "scale": 1.5,
+    "rotation": 0.0,
+    "opacity": 0.5
+   }
+  },
+  {
+   "description": "source time with trim and speed",
+   "fn": "source_time",
+   "args": [
+    {
+     "id": "a",
+     "type": "audio",
+     "start": 2.0,
+     "duration": 10.0,
+     "trimStart": 1.0,
+     "speed": 2.0,
+     "volume": 1.0,
+     "muted": false,
+     "audioFadeIn": 0.0,
+     "audioFadeOut": 0.0
+    },
+    4.5
+   ],
+   "expected": 6.0
+  },
+  {
+   "description": "source time without speed field (image)",
+   "fn": "source_time",
+   "args": [
+    {
+     "id": "c",
+     "type": "image",
+     "start": 10.0,
+     "duration": 4.0,
+     "x": 960.0,
+     "y": 540.0,
+     "scale": 1.0,
+     "rotation": 0.0,
+     "opacity": 1.0,
+     "keyframes": {},
+     "transitionIn": null,
+     "transitionOut": null
+    },
+    12.0
+   ],
+   "expected": 2.0
+  },
+  {
+   "description": "audio gain at 2.0 with {}",
+   "fn": "audio_gain",
+   "args": [
+    {
+     "id": "a",
+     "type": "audio",
+     "start": 2.0,
+     "duration": 10.0,
+     "trimStart": 1.0,
+     "speed": 1.0,
+     "volume": 1.0,
+     "muted": false,
+     "audioFadeIn": 0.0,
+     "audioFadeOut": 0.0
+    },
+    2.0
+   ],
+   "expected": 1.0
+  },
+  {
+   "description": "audio gain at 3.0 with {'audioFadeIn': 2.0}",
+   "fn": "audio_gain",
+   "args": [
+    {
+     "id": "a",
+     "type": "audio",
+     "start": 2.0,
+     "duration": 10.0,
+     "trimStart": 1.0,
+     "speed": 1.0,
+     "volume": 1.0,
+     "muted": false,
+     "audioFadeIn": 2.0,
+     "audioFadeOut": 0.0
+    },
+    3.0
+   ],
+   "expected": 0.5
+  },
+  {
+   "description": "audio gain at 11.0 with {'audioFadeOut': 4.0}",
+   "fn": "audio_gain",
+   "args": [
+    {
+     "id": "a",
+     "type": "audio",
+     "start": 2.0,
+     "duration": 10.0,
+     "trimStart": 1.0,
+     "speed": 1.0,
+     "volume": 1.0,
+     "muted": false,
+     "audioFadeIn": 0.0,
+     "audioFadeOut": 4.0
+    },
+    11.0
+   ],
+   "expected": 0.25
+  },
+  {
+   "description": "audio gain at 7.0 with {'volume': 1.5, 'audioFadeIn': 2.0}",
+   "fn": "audio_gain",
+   "args": [
+    {
+     "id": "a",
+     "type": "audio",
+     "start": 2.0,
+     "duration": 10.0,
+     "trimStart": 1.0,
+     "speed": 1.0,
+     "volume": 1.5,
+     "muted": false,
+     "audioFadeIn": 2.0,
+     "audioFadeOut": 0.0
+    },
+    7.0
+   ],
+   "expected": 1.5
+  },
+  {
+   "description": "audio gain at 5.0 with {'muted': True}",
+   "fn": "audio_gain",
+   "args": [
+    {
+     "id": "a",
+     "type": "audio",
+     "start": 2.0,
+     "duration": 10.0,
+     "trimStart": 1.0,
+     "speed": 1.0,
+     "volume": 1.0,
+     "muted": true,
+     "audioFadeIn": 0.0,
+     "audioFadeOut": 0.0
+    },
+    5.0
+   ],
+   "expected": 0.0
+  },
+  {
+   "description": "is_active at 9.999 for [10,14)",
+   "fn": "is_active",
+   "args": [
+    {
+     "id": "c",
+     "type": "image",
+     "start": 10.0,
+     "duration": 4.0,
+     "x": 960.0,
+     "y": 540.0,
+     "scale": 1.0,
+     "rotation": 0.0,
+     "opacity": 1.0,
+     "keyframes": {},
+     "transitionIn": null,
+     "transitionOut": null
+    },
+    9.999
+   ],
+   "expected": false
+  },
+  {
+   "description": "is_active at 9.9999999 for [10,14)",
+   "fn": "is_active",
+   "args": [
+    {
+     "id": "c",
+     "type": "image",
+     "start": 10.0,
+     "duration": 4.0,
+     "x": 960.0,
+     "y": 540.0,
+     "scale": 1.0,
+     "rotation": 0.0,
+     "opacity": 1.0,
+     "keyframes": {},
+     "transitionIn": null,
+     "transitionOut": null
+    },
+    9.9999999
+   ],
+   "expected": true
+  },
+  {
+   "description": "is_active at 10.0 for [10,14)",
+   "fn": "is_active",
+   "args": [
+    {
+     "id": "c",
+     "type": "image",
+     "start": 10.0,
+     "duration": 4.0,
+     "x": 960.0,
+     "y": 540.0,
+     "scale": 1.0,
+     "rotation": 0.0,
+     "opacity": 1.0,
+     "keyframes": {},
+     "transitionIn": null,
+     "transitionOut": null
+    },
+    10.0
+   ],
+   "expected": true
+  },
+  {
+   "description": "is_active at 13.9999 for [10,14)",
+   "fn": "is_active",
+   "args": [
+    {
+     "id": "c",
+     "type": "image",
+     "start": 10.0,
+     "duration": 4.0,
+     "x": 960.0,
+     "y": 540.0,
+     "scale": 1.0,
+     "rotation": 0.0,
+     "opacity": 1.0,
+     "keyframes": {},
+     "transitionIn": null,
+     "transitionOut": null
+    },
+    13.9999
+   ],
+   "expected": true
+  },
+  {
+   "description": "is_active at 14.0 for [10,14)",
+   "fn": "is_active",
+   "args": [
+    {
+     "id": "c",
+     "type": "image",
+     "start": 10.0,
+     "duration": 4.0,
+     "x": 960.0,
+     "y": 540.0,
+     "scale": 1.0,
+     "rotation": 0.0,
+     "opacity": 1.0,
+     "keyframes": {},
+     "transitionIn": null,
+     "transitionOut": null
+    },
+    14.0
+   ],
+   "expected": false
+  },
+  {
+   "description": "is_active at 13.9999999 for [10,14)",
+   "fn": "is_active",
+   "args": [
+    {
+     "id": "c",
+     "type": "image",
+     "start": 10.0,
+     "duration": 4.0,
+     "x": 960.0,
+     "y": 540.0,
+     "scale": 1.0,
+     "rotation": 0.0,
+     "opacity": 1.0,
+     "keyframes": {},
+     "transitionIn": null,
+     "transitionOut": null
+    },
+    13.9999999
+   ],
+   "expected": false
+  },
+  {
+   "description": "frame_index t=0.1 fps=30",
+   "fn": "frame_index",
+   "args": [
+    0.1,
+    30
+   ],
+   "expected": 3
+  },
+  {
+   "description": "frame_index t=0.0999999 fps=30",
+   "fn": "frame_index",
+   "args": [
+    0.0999999,
+    30
+   ],
+   "expected": 2
+  },
+  {
+   "description": "frame_index t=1.0 fps=29.97",
+   "fn": "frame_index",
+   "args": [
+    1.0,
+    29.97
+   ],
+   "expected": 29
+  },
+  {
+   "description": "frame_index t=0.6666666666666666 fps=30",
+   "fn": "frame_index",
+   "args": [
+    0.6666666666666666,
+    30
+   ],
+   "expected": 20
+  },
+  {
+   "description": "frame_index t=10.0 fps=24",
+   "fn": "frame_index",
+   "args": [
+    10.0,
+    24
+   ],
+   "expected": 240
+  },
+  {
+   "description": "frame_time",
+   "fn": "frame_time",
+   "args": [
+    45,
+    30
+   ],
+   "expected": 1.5
+  },
+  {
+   "description": "frame_count d=10.0 fps=30",
+   "fn": "frame_count",
+   "args": [
+    10.0,
+    30
+   ],
+   "expected": 300
+  },
+  {
+   "description": "frame_count d=10.01 fps=30",
+   "fn": "frame_count",
+   "args": [
+    10.01,
+    30
+   ],
+   "expected": 301
+  },
+  {
+   "description": "frame_count d=0.0 fps=30",
+   "fn": "frame_count",
+   "args": [
+    0.0,
+    30
+   ],
+   "expected": 0
+  },
+  {
+   "description": "frame_count d=0.3333333333333333 fps=30",
+   "fn": "frame_count",
+   "args": [
+    0.3333333333333333,
+    30
+   ],
+   "expected": 10
+  },
+  {
+   "description": "project duration",
+   "fn": "project_duration",
+   "args": [
+    {
+     "width": 1920,
+     "height": 1080,
+     "tracks": [
+      {
+       "id": "t0",
+       "hidden": false,
+       "muted": false,
+       "clips": [
+        {
+         "id": "bg",
+         "type": "image",
+         "start": 0.0,
+         "duration": 10.0,
+         "x": 960.0,
+         "y": 540.0,
+         "scale": 1.0,
+         "rotation": 0.0,
+         "opacity": 1.0,
+         "keyframes": {},
+         "transitionIn": null,
+         "transitionOut": null
+        },
+        {
+         "id": "music",
+         "type": "audio",
+         "start": 10.0,
+         "duration": 5.0,
+         "trimStart": 1.0,
+         "speed": 1.0,
+         "volume": 1.0,
+         "muted": false,
+         "audioFadeIn": 0.0,
+         "audioFadeOut": 0.0
+        }
+       ]
+      },
+      {
+       "id": "t1",
+       "hidden": true,
+       "muted": true,
+       "clips": [
+        {
+         "id": "hidden",
+         "type": "image",
+         "start": 0.0,
+         "duration": 20.0,
+         "x": 960.0,
+         "y": 540.0,
+         "scale": 1.0,
+         "rotation": 0.0,
+         "opacity": 1.0,
+         "keyframes": {},
+         "transitionIn": null,
+         "transitionOut": null
+        }
+       ]
+      },
+      {
+       "id": "t2",
+       "hidden": false,
+       "muted": false,
+       "clips": [
+        {
+         "id": "title",
+         "type": "text",
+         "start": 2.0,
+         "duration": 3.0,
+         "x": 960.0,
+         "y": 540.0,
+         "scale": 1.0,
+         "rotation": 0.0,
+         "opacity": 1.0,
+         "keyframes": {},
+         "transitionIn": null,
+         "transitionOut": null
+        },
+        {
+         "id": "vo",
+         "type": "video",
+         "start": 4.0,
+         "duration": 2.0,
+         "trimStart": 1.0,
+         "speed": 1.0,
+         "volume": 1.0,
+         "muted": false,
+         "audioFadeIn": 0.0,
+         "audioFadeOut": 0.0
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "expected": 20.0
+  },
+  {
+   "description": "empty project duration",
+   "fn": "project_duration",
+   "args": [
+    {
+     "tracks": []
+    }
+   ],
+   "expected": 0.0
+  },
+  {
+   "description": "visible clips at 0",
+   "fn": "visible_clips",
+   "args": [
+    {
+     "width": 1920,
+     "height": 1080,
+     "tracks": [
+      {
+       "id": "t0",
+       "hidden": false,
+       "muted": false,
+       "clips": [
+        {
+         "id": "bg",
+         "type": "image",
+         "start": 0.0,
+         "duration": 10.0,
+         "x": 960.0,
+         "y": 540.0,
+         "scale": 1.0,
+         "rotation": 0.0,
+         "opacity": 1.0,
+         "keyframes": {},
+         "transitionIn": null,
+         "transitionOut": null
+        },
+        {
+         "id": "music",
+         "type": "audio",
+         "start": 10.0,
+         "duration": 5.0,
+         "trimStart": 1.0,
+         "speed": 1.0,
+         "volume": 1.0,
+         "muted": false,
+         "audioFadeIn": 0.0,
+         "audioFadeOut": 0.0
+        }
+       ]
+      },
+      {
+       "id": "t1",
+       "hidden": true,
+       "muted": true,
+       "clips": [
+        {
+         "id": "hidden",
+         "type": "image",
+         "start": 0.0,
+         "duration": 20.0,
+         "x": 960.0,
+         "y": 540.0,
+         "scale": 1.0,
+         "rotation": 0.0,
+         "opacity": 1.0,
+         "keyframes": {},
+         "transitionIn": null,
+         "transitionOut": null
+        }
+       ]
+      },
+      {
+       "id": "t2",
+       "hidden": false,
+       "muted": false,
+       "clips": [
+        {
+         "id": "title",
+         "type": "text",
+         "start": 2.0,
+         "duration": 3.0,
+         "x": 960.0,
+         "y": 540.0,
+         "scale": 1.0,
+         "rotation": 0.0,
+         "opacity": 1.0,
+         "keyframes": {},
+         "transitionIn": null,
+         "transitionOut": null
+        },
+        {
+         "id": "vo",
+         "type": "video",
+         "start": 4.0,
+         "duration": 2.0,
+         "trimStart": 1.0,
+         "speed": 1.0,
+         "volume": 1.0,
+         "muted": false,
+         "audioFadeIn": 0.0,
+         "audioFadeOut": 0.0
+        }
+       ]
+      }
+     ]
+    },
+    0
+   ],
+   "pluck": "id",
+   "expected": [
+    "bg"
+   ]
+  },
+  {
+   "description": "audible clips at 0",
+   "fn": "audible_clips",
+   "args": [
+    {
+     "width": 1920,
+     "height": 1080,
+     "tracks": [
+      {
+       "id": "t0",
+       "hidden": false,
+       "muted": false,
+       "clips": [
+        {
+         "id": "bg",
+         "type": "image",
+         "start": 0.0,
+         "duration": 10.0,
+         "x": 960.0,
+         "y": 540.0,
+         "scale": 1.0,
+         "rotation": 0.0,
+         "opacity": 1.0,
+         "keyframes": {},
+         "transitionIn": null,
+         "transitionOut": null
+        },
+        {
+         "id": "music",
+         "type": "audio",
+         "start": 10.0,
+         "duration": 5.0,
+         "trimStart": 1.0,
+         "speed": 1.0,
+         "volume": 1.0,
+         "muted": false,
+         "audioFadeIn": 0.0,
+         "audioFadeOut": 0.0
+        }
+       ]
+      },
+      {
+       "id": "t1",
+       "hidden": true,
+       "muted": true,
+       "clips": [
+        {
+         "id": "hidden",
+         "type": "image",
+         "start": 0.0,
+         "duration": 20.0,
+         "x": 960.0,
+         "y": 540.0,
+         "scale": 1.0,
+         "rotation": 0.0,
+         "opacity": 1.0,
+         "keyframes": {},
+         "transitionIn": null,
+         "transitionOut": null
+        }
+       ]
+      },
+      {
+       "id": "t2",
+       "hidden": false,
+       "muted": false,
+       "clips": [
+        {
+         "id": "title",
+         "type": "text",
+         "start": 2.0,
+         "duration": 3.0,
+         "x": 960.0,
+         "y": 540.0,
+         "scale": 1.0,
+         "rotation": 0.0,
+         "opacity": 1.0,
+         "keyframes": {},
+         "transitionIn": null,
+         "transitionOut": null
+        },
+        {
+         "id": "vo",
+         "type": "video",
+         "start": 4.0,
+         "duration": 2.0,
+         "trimStart": 1.0,
+         "speed": 1.0,
+         "volume": 1.0,
+         "muted": false,
+         "audioFadeIn": 0.0,
+         "audioFadeOut": 0.0
+        }
+       ]
+      }
+     ]
+    },
+    0
+   ],
+   "pluck": "id",
+   "expected": []
+  },
+  {
+   "description": "visible clips at 2.5",
+   "fn": "visible_clips",
+   "args": [
+    {
+     "width": 1920,
+     "height": 1080,
+     "tracks": [
+      {
+       "id": "t0",
+       "hidden": false,
+       "muted": false,
+       "clips": [
+        {
+         "id": "bg",
+         "type": "image",
+         "start": 0.0,
+         "duration": 10.0,
+         "x": 960.0,
+         "y": 540.0,
+         "scale": 1.0,
+         "rotation": 0.0,
+         "opacity": 1.0,
+         "keyframes": {},
+         "transitionIn": null,
+         "transitionOut": null
+        },
+        {
+         "id": "music",
+         "type": "audio",
+         "start": 10.0,
+         "duration": 5.0,
+         "trimStart": 1.0,
+         "speed": 1.0,
+         "volume": 1.0,
+         "muted": false,
+         "audioFadeIn": 0.0,
+         "audioFadeOut": 0.0
+        }
+       ]
+      },
+      {
+       "id": "t1",
+       "hidden": true,
+       "muted": true,
+       "clips": [
+        {
+         "id": "hidden",
+         "type": "image",
+         "start": 0.0,
+         "duration": 20.0,
+         "x": 960.0,
+         "y": 540.0,
+         "scale": 1.0,
+         "rotation": 0.0,
+         "opacity": 1.0,
+         "keyframes": {},
+         "transitionIn": null,
+         "transitionOut": null
+        }
+       ]
+      },
+      {
+       "id": "t2",
+       "hidden": false,
+       "muted": false,
+       "clips": [
+        {
+         "id": "title",
+         "type": "text",
+         "start": 2.0,
+         "duration": 3.0,
+         "x": 960.0,
+         "y": 540.0,
+         "scale": 1.0,
+         "rotation": 0.0,
+         "opacity": 1.0,
+         "keyframes": {},
+         "transitionIn": null,
+         "transitionOut": null
+        },
+        {
+         "id": "vo",
+         "type": "video",
+         "start": 4.0,
+         "duration": 2.0,
+         "trimStart": 1.0,
+         "speed": 1.0,
+         "volume": 1.0,
+         "muted": false,
+         "audioFadeIn": 0.0,
+         "audioFadeOut": 0.0
+        }
+       ]
+      }
+     ]
+    },
+    2.5
+   ],
+   "pluck": "id",
+   "expected": [
+    "bg",
+    "title"
+   ]
+  },
+  {
+   "description": "audible clips at 2.5",
+   "fn": "audible_clips",
+   "args": [
+    {
+     "width": 1920,
+     "height": 1080,
+     "tracks": [
+      {
+       "id": "t0",
+       "hidden": false,
+       "muted": false,
+       "clips": [
+        {
+         "id": "bg",
+         "type": "image",
+         "start": 0.0,
+         "duration": 10.0,
+         "x": 960.0,
+         "y": 540.0,
+         "scale": 1.0,
+         "rotation": 0.0,
+         "opacity": 1.0,
+         "keyframes": {},
+         "transitionIn": null,
+         "transitionOut": null
+        },
+        {
+         "id": "music",
+         "type": "audio",
+         "start": 10.0,
+         "duration": 5.0,
+         "trimStart": 1.0,
+         "speed": 1.0,
+         "volume": 1.0,
+         "muted": false,
+         "audioFadeIn": 0.0,
+         "audioFadeOut": 0.0
+        }
+       ]
+      },
+      {
+       "id": "t1",
+       "hidden": true,
+       "muted": true,
+       "clips": [
+        {
+         "id": "hidden",
+         "type": "image",
+         "start": 0.0,
+         "duration": 20.0,
+         "x": 960.0,
+         "y": 540.0,
+         "scale": 1.0,
+         "rotation": 0.0,
+         "opacity": 1.0,
+         "keyframes": {},
+         "transitionIn": null,
+         "transitionOut": null
+        }
+       ]
+      },
+      {
+       "id": "t2",
+       "hidden": false,
+       "muted": false,
+       "clips": [
+        {
+         "id": "title",
+         "type": "text",
+         "start": 2.0,
+         "duration": 3.0,
+         "x": 960.0,
+         "y": 540.0,
+         "scale": 1.0,
+         "rotation": 0.0,
+         "opacity": 1.0,
+         "keyframes": {},
+         "transitionIn": null,
+         "transitionOut": null
+        },
+        {
+         "id": "vo",
+         "type": "video",
+         "start": 4.0,
+         "duration": 2.0,
+         "trimStart": 1.0,
+         "speed": 1.0,
+         "volume": 1.0,
+         "muted": false,
+         "audioFadeIn": 0.0,
+         "audioFadeOut": 0.0
+        }
+       ]
+      }
+     ]
+    },
+    2.5
+   ],
+   "pluck": "id",
+   "expected": []
+  },
+  {
+   "description": "visible clips at 4.5",
+   "fn": "visible_clips",
+   "args": [
+    {
+     "width": 1920,
+     "height": 1080,
+     "tracks": [
+      {
+       "id": "t0",
+       "hidden": false,
+       "muted": false,
+       "clips": [
+        {
+         "id": "bg",
+         "type": "image",
+         "start": 0.0,
+         "duration": 10.0,
+         "x": 960.0,
+         "y": 540.0,
+         "scale": 1.0,
+         "rotation": 0.0,
+         "opacity": 1.0,
+         "keyframes": {},
+         "transitionIn": null,
+         "transitionOut": null
+        },
+        {
+         "id": "music",
+         "type": "audio",
+         "start": 10.0,
+         "duration": 5.0,
+         "trimStart": 1.0,
+         "speed": 1.0,
+         "volume": 1.0,
+         "muted": false,
+         "audioFadeIn": 0.0,
+         "audioFadeOut": 0.0
+        }
+       ]
+      },
+      {
+       "id": "t1",
+       "hidden": true,
+       "muted": true,
+       "clips": [
+        {
+         "id": "hidden",
+         "type": "image",
+         "start": 0.0,
+         "duration": 20.0,
+         "x": 960.0,
+         "y": 540.0,
+         "scale": 1.0,
+         "rotation": 0.0,
+         "opacity": 1.0,
+         "keyframes": {},
+         "transitionIn": null,
+         "transitionOut": null
+        }
+       ]
+      },
+      {
+       "id": "t2",
+       "hidden": false,
+       "muted": false,
+       "clips": [
+        {
+         "id": "title",
+         "type": "text",
+         "start": 2.0,
+         "duration": 3.0,
+         "x": 960.0,
+         "y": 540.0,
+         "scale": 1.0,
+         "rotation": 0.0,
+         "opacity": 1.0,
+         "keyframes": {},
+         "transitionIn": null,
+         "transitionOut": null
+        },
+        {
+         "id": "vo",
+         "type": "video",
+         "start": 4.0,
+         "duration": 2.0,
+         "trimStart": 1.0,
+         "speed": 1.0,
+         "volume": 1.0,
+         "muted": false,
+         "audioFadeIn": 0.0,
+         "audioFadeOut": 0.0
+        }
+       ]
+      }
+     ]
+    },
+    4.5
+   ],
+   "pluck": "id",
+   "expected": [
+    "bg",
+    "title",
+    "vo"
+   ]
+  },
+  {
+   "description": "audible clips at 4.5",
+   "fn": "audible_clips",
+   "args": [
+    {
+     "width": 1920,
+     "height": 1080,
+     "tracks": [
+      {
+       "id": "t0",
+       "hidden": false,
+       "muted": false,
+       "clips": [
+        {
+         "id": "bg",
+         "type": "image",
+         "start": 0.0,
+         "duration": 10.0,
+         "x": 960.0,
+         "y": 540.0,
+         "scale": 1.0,
+         "rotation": 0.0,
+         "opacity": 1.0,
+         "keyframes": {},
+         "transitionIn": null,
+         "transitionOut": null
+        },
+        {
+         "id": "music",
+         "type": "audio",
+         "start": 10.0,
+         "duration": 5.0,
+         "trimStart": 1.0,
+         "speed": 1.0,
+         "volume": 1.0,
+         "muted": false,
+         "audioFadeIn": 0.0,
+         "audioFadeOut": 0.0
+        }
+       ]
+      },
+      {
+       "id": "t1",
+       "hidden": true,
+       "muted": true,
+       "clips": [
+        {
+         "id": "hidden",
+         "type": "image",
+         "start": 0.0,
+         "duration": 20.0,
+         "x": 960.0,
+         "y": 540.0,
+         "scale": 1.0,
+         "rotation": 0.0,
+         "opacity": 1.0,
+         "keyframes": {},
+         "transitionIn": null,
+         "transitionOut": null
+        }
+       ]
+      },
+      {
+       "id": "t2",
+       "hidden": false,
+       "muted": false,
+       "clips": [
+        {
+         "id": "title",
+         "type": "text",
+         "start": 2.0,
+         "duration": 3.0,
+         "x": 960.0,
+         "y": 540.0,
+         "scale": 1.0,
+         "rotation": 0.0,
+         "opacity": 1.0,
+         "keyframes": {},
+         "transitionIn": null,
+         "transitionOut": null
+        },
+        {
+         "id": "vo",
+         "type": "video",
+         "start": 4.0,
+         "duration": 2.0,
+         "trimStart": 1.0,
+         "speed": 1.0,
+         "volume": 1.0,
+         "muted": false,
+         "audioFadeIn": 0.0,
+         "audioFadeOut": 0.0
+        }
+       ]
+      }
+     ]
+    },
+    4.5
+   ],
+   "pluck": "id",
+   "expected": [
+    "vo"
+   ]
+  },
+  {
+   "description": "visible clips at 12",
+   "fn": "visible_clips",
+   "args": [
+    {
+     "width": 1920,
+     "height": 1080,
+     "tracks": [
+      {
+       "id": "t0",
+       "hidden": false,
+       "muted": false,
+       "clips": [
+        {
+         "id": "bg",
+         "type": "image",
+         "start": 0.0,
+         "duration": 10.0,
+         "x": 960.0,
+         "y": 540.0,
+         "scale": 1.0,
+         "rotation": 0.0,
+         "opacity": 1.0,
+         "keyframes": {},
+         "transitionIn": null,
+         "transitionOut": null
+        },
+        {
+         "id": "music",
+         "type": "audio",
+         "start": 10.0,
+         "duration": 5.0,
+         "trimStart": 1.0,
+         "speed": 1.0,
+         "volume": 1.0,
+         "muted": false,
+         "audioFadeIn": 0.0,
+         "audioFadeOut": 0.0
+        }
+       ]
+      },
+      {
+       "id": "t1",
+       "hidden": true,
+       "muted": true,
+       "clips": [
+        {
+         "id": "hidden",
+         "type": "image",
+         "start": 0.0,
+         "duration": 20.0,
+         "x": 960.0,
+         "y": 540.0,
+         "scale": 1.0,
+         "rotation": 0.0,
+         "opacity": 1.0,
+         "keyframes": {},
+         "transitionIn": null,
+         "transitionOut": null
+        }
+       ]
+      },
+      {
+       "id": "t2",
+       "hidden": false,
+       "muted": false,
+       "clips": [
+        {
+         "id": "title",
+         "type": "text",
+         "start": 2.0,
+         "duration": 3.0,
+         "x": 960.0,
+         "y": 540.0,
+         "scale": 1.0,
+         "rotation": 0.0,
+         "opacity": 1.0,
+         "keyframes": {},
+         "transitionIn": null,
+         "transitionOut": null
+        },
+        {
+         "id": "vo",
+         "type": "video",
+         "start": 4.0,
+         "duration": 2.0,
+         "trimStart": 1.0,
+         "speed": 1.0,
+         "volume": 1.0,
+         "muted": false,
+         "audioFadeIn": 0.0,
+         "audioFadeOut": 0.0
+        }
+       ]
+      }
+     ]
+    },
+    12
+   ],
+   "pluck": "id",
+   "expected": []
+  },
+  {
+   "description": "audible clips at 12",
+   "fn": "audible_clips",
+   "args": [
+    {
+     "width": 1920,
+     "height": 1080,
+     "tracks": [
+      {
+       "id": "t0",
+       "hidden": false,
+       "muted": false,
+       "clips": [
+        {
+         "id": "bg",
+         "type": "image",
+         "start": 0.0,
+         "duration": 10.0,
+         "x": 960.0,
+         "y": 540.0,
+         "scale": 1.0,
+         "rotation": 0.0,
+         "opacity": 1.0,
+         "keyframes": {},
+         "transitionIn": null,
+         "transitionOut": null
+        },
+        {
+         "id": "music",
+         "type": "audio",
+         "start": 10.0,
+         "duration": 5.0,
+         "trimStart": 1.0,
+         "speed": 1.0,
+         "volume": 1.0,
+         "muted": false,
+         "audioFadeIn": 0.0,
+         "audioFadeOut": 0.0
+        }
+       ]
+      },
+      {
+       "id": "t1",
+       "hidden": true,
+       "muted": true,
+       "clips": [
+        {
+         "id": "hidden",
+         "type": "image",
+         "start": 0.0,
+         "duration": 20.0,
+         "x": 960.0,
+         "y": 540.0,
+         "scale": 1.0,
+         "rotation": 0.0,
+         "opacity": 1.0,
+         "keyframes": {},
+         "transitionIn": null,
+         "transitionOut": null
+        }
+       ]
+      },
+      {
+       "id": "t2",
+       "hidden": false,
+       "muted": false,
+       "clips": [
+        {
+         "id": "title",
+         "type": "text",
+         "start": 2.0,
+         "duration": 3.0,
+         "x": 960.0,
+         "y": 540.0,
+         "scale": 1.0,
+         "rotation": 0.0,
+         "opacity": 1.0,
+         "keyframes": {},
+         "transitionIn": null,
+         "transitionOut": null
+        },
+        {
+         "id": "vo",
+         "type": "video",
+         "start": 4.0,
+         "duration": 2.0,
+         "trimStart": 1.0,
+         "speed": 1.0,
+         "volume": 1.0,
+         "muted": false,
+         "audioFadeIn": 0.0,
+         "audioFadeOut": 0.0
+        }
+       ]
+      }
+     ]
+    },
+    12
+   ],
+   "pluck": "id",
+   "expected": [
+    "music"
+   ]
+  },
+  {
+   "description": "contain 4:3 in 16:9",
+   "fn": "contain_size",
+   "args": [
+    640,
+    480,
+    1920,
+    1080
+   ],
+   "expected": {
+    "width": 1440.0,
+    "height": 1080.0
+   }
+  },
+  {
+   "description": "contain portrait",
+   "fn": "contain_size",
+   "args": [
+    1080,
+    1920,
+    1920,
+    1080
+   ],
+   "expected": {
+    "width": 607.5,
+    "height": 1080.0
+   }
+  },
+  {
+   "description": "natural size of video",
+   "fn": "natural_size",
+   "args": [
+    {
+     "type": "video"
+    },
+    {
+     "width": 1920,
+     "height": 1080
+    },
+    {
+     "width": 3840,
+     "height": 1600
+    }
+   ],
+   "expected": {
+    "width": 1920.0,
+    "height": 800.0
+   }
+  },
+  {
+   "description": "natural size of shape",
+   "fn": "natural_size",
+   "args": [
+    {
+     "type": "shape",
+     "shape": {
+      "width": 300,
+      "height": 100
+     }
+    },
+    {
+     "width": 1920,
+     "height": 1080
+    },
+    null
+   ],
+   "expected": {
+    "width": 300,
+    "height": 100
+   }
+  },
+  {
+   "description": "drawn rect",
+   "fn": "drawn_rect",
+   "args": [
+    {
+     "width": 400,
+     "height": 200
+    },
+    {
+     "x": 100,
+     "y": 50,
+     "scale": 1.5,
+     "rotation": 30,
+     "opacity": 1
+    }
+   ],
+   "expected": {
+    "left": -200.0,
+    "top": -100.0,
+    "width": 600.0,
+    "height": 300.0
+   }
+  },
+  {
+   "description": "crop rect",
+   "fn": "crop_rect",
+   "args": [
+    {
+     "width": 1000,
+     "height": 500
+    },
+    {
+     "left": 0.1,
+     "top": 0.2,
+     "right": 0.3,
+     "bottom": 0
+    }
+   ],
+   "expected": {
+    "left": 100.0,
+    "top": 100.0,
+    "width": 600.0000000000001,
+    "height": 400.0
+   }
+  },
+  {
+   "description": "no wrap keeps paragraphs",
+   "fn": "wrap_lines",
+   "args": [
+    "Hello world\nsecond line",
+    null,
+    {
+     "charWidth": 0.5,
+     "fontSize": 20
+    }
+   ],
+   "expected": [
+    "Hello world",
+    "second line"
+   ]
+  },
+  {
+   "description": "greedy wrap",
+   "fn": "wrap_lines",
+   "args": [
+    "the quick brown fox jumps",
+    100,
+    {
+     "charWidth": 0.5,
+     "fontSize": 20
+    }
+   ],
+   "expected": [
+    "the quick",
+    "brown fox",
+    "jumps"
+   ]
+  },
+  {
+   "description": "long word overflows on its own line",
+   "fn": "wrap_lines",
+   "args": [
+    "a extraordinarily b",
+    60,
+    {
+     "charWidth": 0.5,
+     "fontSize": 20
+    }
+   ],
+   "expected": [
+    "a",
+    "extraordinarily",
+    "b"
+   ]
+  },
+  {
+   "description": "exact fit wraps nothing",
+   "fn": "wrap_lines",
+   "args": [
+    "abcd efgh",
+    90,
+    {
+     "charWidth": 0.5,
+     "fontSize": 20
+    }
+   ],
+   "expected": [
+    "abcd efgh"
+   ]
+  },
+  {
+   "description": "empty content is one empty line",
+   "fn": "wrap_lines",
+   "args": [
+    "",
+    100,
+    {
+     "charWidth": 0.5,
+     "fontSize": 20
+    }
+   ],
+   "expected": [
+    ""
+   ]
+  },
+  {
+   "description": "layout centred, no background",
+   "fn": "layout_text",
+   "args": [
+    {
+     "content": "Hi\nWorld!",
+     "fontSize": 20,
+     "lineHeight": 1.5,
+     "align": "center",
+     "boxWidth": null,
+     "background": null
+    },
+    {
+     "charWidth": 0.5
+    },
+    16,
+    4
+   ],
+   "expected": {
+    "width": 60.0,
+    "height": 60.0,
+    "lines": [
+     {
+      "text": "Hi",
+      "width": 20.0,
+      "x": 20.0,
+      "baseline": 21.0
+     },
+     {
+      "text": "World!",
+      "width": 60.0,
+      "x": 0.0,
+      "baseline": 51.0
+     }
+    ]
+   }
+  },
+  {
+   "description": "layout right with padding",
+   "fn": "layout_text",
+   "args": [
+    {
+     "content": "Hi\nWorld!",
+     "fontSize": 20,
+     "lineHeight": 1.5,
+     "align": "right",
+     "boxWidth": null,
+     "background": {
+      "color": "#000000",
+      "padding": 10,
+      "radius": 4
+     }
+    },
+    {
+     "charWidth": 0.5
+    },
+    16,
+    4
+   ],
+   "expected": {
+    "width": 80.0,
+    "height": 80.0,
+    "lines": [
+     {
+      "text": "Hi",
+      "width": 20.0,
+      "x": 50.0,
+      "baseline": 31.0
+     },
+     {
+      "text": "World!",
+      "width": 60.0,
+      "x": 10.0,
+      "baseline": 61.0
+     }
+    ]
+   }
+  },
+  {
+   "description": "layout left wrapped in a box",
+   "fn": "layout_text",
+   "args": [
+    {
+     "content": "one two three",
+     "fontSize": 20,
+     "lineHeight": 1.5,
+     "align": "left",
+     "boxWidth": 75,
+     "background": null
+    },
+    {
+     "charWidth": 0.5
+    },
+    18,
+    6
+   ],
+   "expected": {
+    "width": 75.0,
+    "height": 60.0,
+    "lines": [
+     {
+      "text": "one two",
+      "width": 70.0,
+      "x": 0.0,
+      "baseline": 21.0
+     },
+     {
+      "text": "three",
+      "width": 50.0,
+      "x": 0.0,
+      "baseline": 51.0
+     }
+    ]
+   }
+  }
+ ]
+}

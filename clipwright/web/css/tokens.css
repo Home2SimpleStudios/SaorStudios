@@ -1,0 +1,321 @@
+/* ==========================================================================
+   Clipwright design tokens
+   Every colour / size decision in the app lives here. Restyle the app by
+   editing this file; add a theme by adding another :root[data-theme="..."]
+   block that defines the same colour tokens. See docs/DESIGN.md.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Theme-independent tokens: type, spacing, radii, sizes, motion, layers
+   -------------------------------------------------------------------------- */
+:root {
+  /* Type */
+  --font-sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --font-size-2xs: 10px;   /* ruler labels, badges */
+  --font-size-xs: 11px;    /* captions, clip labels, kbd */
+  --font-size-sm: 12px;    /* secondary UI, field labels */
+  --font-size-md: 13px;    /* base UI size */
+  --font-size-lg: 14px;    /* panel titles, emphasised UI */
+  --font-size-xl: 16px;    /* dialog titles */
+  --font-size-2xl: 20px;   /* empty-state / hero titles */
+  --font-weight-regular: 420;
+  --font-weight-medium: 520;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 680;
+  --line-height-tight: 1.2;
+  --line-height: 1.45;
+  --letter-spacing-caps: 0.06em; /* for small uppercase eyebrow labels */
+
+  /* Spacing — 4px grid */
+  --space-0-5: 2px;
+  --space-1: 4px;
+  --space-1-5: 6px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  /* Radii */
+  --radius-xs: 3px;   /* clips, tiny chips */
+  --radius-sm: 4px;   /* inputs inside dense rows, kbd */
+  --radius-md: 6px;   /* buttons, inputs, menus items */
+  --radius-lg: 8px;   /* panels, cards, popovers */
+  --radius-xl: 12px;  /* dialogs */
+  --radius-full: 999px;
+
+  /* Control sizes (hit targets >= 28px) */
+  --control-h-sm: 28px;
+  --control-h-md: 32px;
+  --control-h-lg: 36px;
+  --icon-size-sm: 14px;
+  --icon-size-md: 16px;
+  --icon-size-lg: 20px;
+  --icon-stroke: 1.75;
+
+  /* Shell layout (defaults; splitters override the size vars inline on .app) */
+  --topbar-h: 48px;
+  --library-w: 300px;
+  --inspector-w: 300px;
+  --timeline-h: 332px;
+  --splitter-size: 6px;
+  --panel-header-h: 40px;
+  --shell-gap: 0px;             /* extra gap between panels (splitters already separate them) */
+
+  /* Timeline geometry */
+  --track-header-w: 208px;
+  --ruler-h: 28px;
+  --track-h: 52px;          /* video / image tracks (label + thumbnails) */
+  --track-h-audio: 44px;    /* audio tracks (label + waveform) */
+  --track-h-compact: 36px;  /* text / shape tracks (label only) */
+  --clip-radius: var(--radius-sm);
+  --clip-handle-w: 6px;
+  --playhead-w: 2px;
+
+  /* Motion */
+  --duration-fast: 120ms;
+  --duration: 160ms;
+  --duration-slow: 240ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+
+  /* On-media chrome (badges over thumbnails / video): same in both themes */
+  --media-scrim: rgba(8, 9, 12, 0.72);
+  --media-scrim-soft: rgba(8, 9, 12, 0.5);
+  --media-scrim-text: #f3f4f7;
+  --knob: #ffffff;              /* switch thumb when on, stage handles */
+
+  /* Layers */
+  --z-popover: 100;   /* reserved: non-modal popovers (colour picker, etc.) */
+  --z-dialog: 200;
+  --z-menu: 300;
+  --z-toast: 400;
+  --z-tooltip: 500;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration: 0ms;
+    --duration-slow: 0ms;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Dark theme (default)
+   Cool-neutral near-black. Elevation goes UP in lightness:
+   surface-0 (sunken/preview) < bg (app) < surface-1 (panels) < 2 < 3 < 4
+   -------------------------------------------------------------------------- */
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --bg: #0d0f13;            /* app background behind panels, splitter gutters */
+  --surface-0: #08090c;     /* sunken: preview backdrop, ruler well, track lanes */
+  --surface-1: #14161b;     /* panels */
+  --surface-2: #1b1e24;     /* raised: inputs, cards, panel/section headers */
+  --surface-3: #232730;     /* hover fill, menus, popovers, tooltips */
+  --surface-4: #2c313b;     /* pressed / selected-item fill */
+  --overlay-backdrop: rgba(4, 5, 8, 0.62); /* behind modal dialogs */
+
+  /* Lines */
+  --border-subtle: #1f2229; /* dividers inside a panel */
+  --border: #2a2e37;        /* control outlines, panel edges */
+  --border-strong: #3b404b; /* hover outlines, emphasised edges */
+
+  /* Text (all AA on surface-1/2) */
+  --text: #e9ebf0;
+  --text-muted: #a6acb9;
+  --text-subtle: #858c9a;
+  --text-disabled: #5b616d;
+  --text-on-accent: #1d1105;
+  --text-on-danger: #ffffff;
+
+  /* Accent: "Wright amber" — primary button, selection, focus, active states */
+  --accent: #ff8a3d;
+  --accent-hover: #ff9c5a;
+  --accent-active: #f27a2c;
+  --accent-text: #ffa56a;              /* accent used as text/icon on dark surfaces */
+  --accent-soft: rgba(255, 138, 61, 0.14);  /* tinted fills: selected list items, active tab bg */
+  --accent-border: rgba(255, 138, 61, 0.5);
+  --focus-ring: #ffa56a;
+  --selection: var(--accent);          /* selected clip outline, stage bounding box */
+  --selection-fill: rgba(255, 138, 61, 0.10); /* marquee fill */
+
+  /* Timeline / preview specials */
+  --playhead: #ff4d5e;
+  --marker: #f2c94c;
+  --snap-guide: #5ad1ff;
+  --drop-indicator: #5ad1ff;
+  --ruler-tick: #3a3f4a;
+  --ruler-tick-major: #5b6170;
+  --ruler-text: #8b92a0;
+  --lane-bg: #101216;
+  --lane-gridline: rgba(255, 255, 255, 0.035);
+  --stage-backdrop: #060708;
+  --stage-checker-a: #1a1c21;
+  --stage-checker-b: #15171b;
+  --clip-fade-shade: rgba(0, 0, 0, 0.38);   /* fade-in/out triangles on clips */
+  --clip-lock-hatch: rgba(0, 0, 0, 0.28);   /* diagonal hatch over locked clips */
+
+  /* Status */
+  --success: #3ecf8e;
+  --success-soft: rgba(62, 207, 142, 0.14);
+  --warning: #f2c94c;
+  --warning-soft: rgba(242, 201, 76, 0.14);
+  --danger: #ff5f5f;
+  --danger-hover: #ff7676;
+  --danger-soft: rgba(255, 95, 95, 0.14);
+  --info: #5aa9ff;
+  --info-soft: rgba(90, 169, 255, 0.14);
+  --record: #ff3b46;
+  --agent: #5ad1a0;          /* agent presence dot / activity actor */
+
+  /* Clip types: hue (swatch, icons) / bg (body) / border / fg (label) / detail (waveform, keyframes) */
+  --clip-video: #5b85ff;
+  --clip-video-bg: #22386f;
+  --clip-video-border: #3c5fc2;
+  --clip-video-fg: #e8eeff;
+  --clip-video-detail: #a6bcff;
+
+  --clip-audio: #38c483;
+  --clip-audio-bg: #153c2c;
+  --clip-audio-border: #2a8a5c;
+  --clip-audio-fg: #e1f7eb;
+  --clip-audio-detail: #5fd89f;
+
+  --clip-image: #26bcd3;
+  --clip-image-bg: #123d47;
+  --clip-image-border: #1f8697;
+  --clip-image-fg: #def6fa;
+  --clip-image-detail: #79dcea;
+
+  --clip-text: #a184ff;
+  --clip-text-bg: #31286a;
+  --clip-text-border: #6a55d2;
+  --clip-text-fg: #efeaff;
+  --clip-text-detail: #c6b6ff;
+
+  --clip-shape: #ec6fae;
+  --clip-shape-bg: #4b2140;
+  --clip-shape-border: #b04886;
+  --clip-shape-fg: #fde8f3;
+  --clip-shape-detail: #f6a8cf;
+
+  /* Shadows (restrained) */
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-2: 0 6px 16px rgba(0, 0, 0, 0.36), 0 1px 3px rgba(0, 0, 0, 0.3);
+  --shadow-3: 0 24px 64px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
+  --inset-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.04); /* top edge on raised controls */
+
+  /* Scrollbars */
+  --scrollbar-thumb: #2e333d;
+  --scrollbar-thumb-hover: #3d4350;
+}
+
+/* --------------------------------------------------------------------------
+   Light theme
+   Soft off-white layers. Panels are near-white, raised controls are white,
+   the app background and preview backdrop are the greyest layers.
+   -------------------------------------------------------------------------- */
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: #e7e9ee;
+  --surface-0: #dcdfe5;
+  --surface-1: #f7f8fa;
+  --surface-2: #ffffff;
+  --surface-3: #eef0f4;
+  --surface-4: #e3e6ec;
+  --overlay-backdrop: rgba(22, 26, 34, 0.32);
+
+  --border-subtle: #e8eaee;
+  --border: #d8dbe2;
+  --border-strong: #bfc4cd;
+
+  --text: #15181e;
+  --text-muted: #4f5664;
+  --text-subtle: #646b78;
+  --text-disabled: #a3a8b2;
+  --text-on-accent: #1f1204;
+  --text-on-danger: #ffffff;
+
+  --accent: #f07a1c;
+  --accent-hover: #f5872e;
+  --accent-active: #dd6c12;
+  --accent-text: #a14a06;
+  --accent-soft: rgba(240, 122, 28, 0.12);
+  --accent-border: rgba(214, 104, 14, 0.55);
+  --focus-ring: #c75d0a;
+  --selection: #e56d10;
+  --selection-fill: rgba(240, 122, 28, 0.10);
+
+  --playhead: #d41f35;
+  --marker: #926400;
+  --snap-guide: #0a8fd1;
+  --drop-indicator: #0a8fd1;
+  --ruler-tick: #c9cdd5;
+  --ruler-tick-major: #9aa0ab;
+  --ruler-text: #626977;
+  --lane-bg: #eef0f3;
+  --lane-gridline: rgba(20, 24, 32, 0.045);
+  --stage-backdrop: #cfd3da;
+  --stage-checker-a: #e9ebef;
+  --stage-checker-b: #f4f5f7;
+  --clip-fade-shade: rgba(20, 24, 32, 0.16);
+  --clip-lock-hatch: rgba(20, 24, 32, 0.12);
+
+  --success: #0d7d4c;
+  --success-soft: rgba(19, 146, 90, 0.12);
+  --warning: #8f6100;
+  --warning-soft: rgba(217, 154, 0, 0.14);
+  --danger: #c8282b;
+  --danger-hover: #d63a3a;
+  --danger-soft: rgba(217, 47, 47, 0.1);
+  --info: #1f6fd1;
+  --info-soft: rgba(31, 111, 209, 0.1);
+  --record: #e0242f;
+  --agent: #0b7d57;
+
+  --clip-video: #3b6ef5;
+  --clip-video-bg: #d7e2fd;
+  --clip-video-border: #7096f3;
+  --clip-video-fg: #142a66;
+  --clip-video-detail: #3762d8;
+
+  --clip-audio: #1d9c62;
+  --clip-audio-bg: #cfeedd;
+  --clip-audio-border: #55b98a;
+  --clip-audio-fg: #0b3d26;
+  --clip-audio-detail: #1b8a57;
+
+  --clip-image: #0e97ad;
+  --clip-image-bg: #ccedf3;
+  --clip-image-border: #47b4c5;
+  --clip-image-fg: #083d46;
+  --clip-image-detail: #0b8597;
+
+  --clip-text: #7457e8;
+  --clip-text-bg: #e3dcfd;
+  --clip-text-border: #9c86f1;
+  --clip-text-fg: #2a1c6b;
+  --clip-text-detail: #6448d6;
+
+  --clip-shape: #d64b92;
+  --clip-shape-bg: #f9d8e9;
+  --clip-shape-border: #e283b4;
+  --clip-shape-fg: #5c1338;
+  --clip-shape-detail: #c23d81;
+
+  --shadow-1: 0 1px 2px rgba(20, 24, 32, 0.08);
+  --shadow-2: 0 6px 16px rgba(20, 24, 32, 0.1), 0 1px 3px rgba(20, 24, 32, 0.08);
+  --shadow-3: 0 24px 64px rgba(20, 24, 32, 0.18), 0 2px 8px rgba(20, 24, 32, 0.08);
+  --inset-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+
+  --scrollbar-thumb: #c6cad2;
+  --scrollbar-thumb-hover: #aab0ba;
+}

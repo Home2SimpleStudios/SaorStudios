@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "clipwright": {
+      "command": "C:/path/to/clipwright/.venv/Scripts/python.exe",
+      "args": ["-m", "clipwright", "mcp"]
+    }
+  }
+}

@@ -1,0 +1,218 @@
+# Clipwright over MCP
+
+Clipwright's headline feature: an AI agent edits your video through the
+[Model Context Protocol](https://modelcontextprotocol.io) while you watch the
+editor update live in your browser. Anything you can do in the GUI, the agent
+can do — the GUI and the agent call the same commands.
+
+## What the server offers
+
+- **Tools** — one per editor command, generated from the command
+  registry, so the list always matches the build you are running. Each tool has
+  the command's summary, a description written for agents, a JSON Schema for its
+  parameters (ranges, enums, defaults) and the hints `readOnlyHint` /
+  `destructiveHint`.
+- **Instructions** — a short operating guide sent when a client connects
+  (units, coordinates, track order, the recommended loop).
+- **Resources**
+  - `clipwright://project` — the full current project document (JSON).
+  - `clipwright://timeline` — the compact timeline summary (`get_timeline`).
+  - `clipwright://guide` — a longer agent guide: data-model cheat-sheet and
+    worked examples (title card, zoom-and-pan, cross-dissolve,
+    picture-in-picture, lower thirds).
+- **Images** — `render_frame` returns the composited frame as an image, so a
+  multimodal agent can look at its work.
+
+Every tool call shows up in the editor's activity log (source `mcp`), and every
+edit can be undone with `undo` or Ctrl+Z in the GUI.
+
+Two ways in:
+
+| transport | endpoint | use it for |
+|---|---|---|
+| Streamable HTTP | `http://127.0.0.1:8760/mcp` | Claude Code and any client that speaks HTTP. Needs `clipwright serve` running. |
+| stdio | `clipwright mcp` | Clients that only launch stdio servers (Claude Desktop). Forwards to the HTTP endpoint and starts `clipwright serve` in the background if it is not running. |
+
+## Setup
+
+Start the editor first (it opens the GUI in your browser):
+
+```
+clipwright serve
+```
+
+### Claude Code
+
+```
+claude mcp add --transport http clipwright http://127.0.0.1:8760/mcp
+```
+
+Add `--scope project` to share it with your team through a `.mcp.json` in the
+project root, or write that file yourself
+([examples/mcp/claude-code.mcp.json](../examples/mcp/claude-code.mcp.json)):
+
+```json
+{
+  "mcpServers": {
+    "clipwright": {
+      "type": "http",
+      "url": "http://127.0.0.1:8760/mcp"
+    }
+  }
+}
+```
+
+Prefer stdio (so Claude Code starts the editor for you)?
+
+```
+claude mcp add --transport stdio clipwright -- clipwright mcp
+```
+
+### Claude Desktop
+
+Edit `claude_desktop_config.json` (Settings → Developer → Edit Config) and
+restart Claude Desktop
+([examples/mcp/claude-desktop.json](../examples/mcp/claude-desktop.json)):
+
+```json
+{
+  "mcpServers": {
+    "clipwright": {
+      "command": "clipwright",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+If `clipwright` is installed in a virtual environment that is not on `PATH`,
+point `command` at that environment's Python and use
+`"args": ["-m", "clipwright", "mcp"]`
+([examples/mcp/claude-desktop-windows-venv.json](../examples/mcp/claude-desktop-windows-venv.json)).
+
+`clipwright mcp` options:
+
+| option | default | meaning |
+|---|---|---|
+| `--url URL` | `http://127.0.0.1:8760/mcp` | the HTTP endpoint to forward to |
+| `--no-autostart` | off | do not start `clipwright serve`; print how to start it and exit 1 |
+
+The auto-started server runs without opening a browser tab; open
+`http://127.0.0.1:8760/` yourself to watch. It uses the default workspace
+(`$CLIPWRIGHT_HOME`, else `~/Clipwright`); to use another one, set
+`CLIPWRIGHT_HOME` to an **absolute** path in the client's server config
+(`"env": {"CLIPWRIGHT_HOME": "D:/Videos/Clipwright"}`) — a relative path would
+be resolved against whatever folder the client starts the proxy in. Its log is
+`<temp dir>/clipwright-serve-<port>.log`. A cold start normally takes a few
+seconds; the proxy waits up to 60 s on a busy machine. Depending on how the
+MCP client manages its child processes, the auto-started server may stop when
+the client closes; the next session starts it again.
+
+### Other clients
+
+- Streamable HTTP: point the client at `http://127.0.0.1:8760/mcp` (or
+  `/mcp/` — both work, no redirect). The endpoint is stateless and answers
+  every POST with a single JSON response; there is no session id and no
+  server-to-client stream (`GET` returns 405). Protocol versions from
+  2024-11-05 to 2026-07-28 are accepted.
+- stdio: run `clipwright mcp` (or `python -m clipwright mcp`).
+
+## The tools
+
+| category | tools |
+|---|---|
+| Project | `get_timeline`, `get_project`, `update_project`, `rename_project`, `new_project`, `open_project`, `list_projects`, `delete_project` |
+| Assets | `import_media`, `list_assets`, `rename_asset`, `remove_asset` |
+| Tracks | `add_track`, `update_track`, `move_track`, `remove_track` |
+| Clips | `add_clip`, `add_text`, `add_shape`, `update_clip`, `get_clip`, `move_clip`, `move_clips`, `trim_clip`, `split_clip`, `duplicate_clips`, `set_clip_speed`, `detach_audio`, `remove_clips` |
+| Animation | `set_keyframe`, `remove_keyframe`, `clear_keyframes`, `add_zoom`, `set_transition` |
+| Markers | `add_marker`, `update_marker`, `remove_marker` |
+| History | `undo`, `redo`, `batch` |
+| GUI | `get_ui_state`, `set_playhead`, `select_clips`, `play`, `pause` |
+| Render | `render_frame`, `export_video`, `get_export_status`, `cancel_export`, `list_exports`, `list_fonts` |
+
+Your client's tool list is authoritative; this table is a map.
+
+## Recommended agent workflow
+
+1. **Look** — `get_timeline` gives the project settings, assets, tracks (index
+   0 = bottom layer) with their clips and ids, markers, and the user's playhead
+   and selection.
+2. **Edit** — prefer one `batch` per logical change: it is all-or-nothing and
+   one undo step. Give new tracks/clips your own ids (`"id": "title"`) so later
+   commands in the same batch can refer to them.
+3. **Check** — `render_frame {"time": t}` and look at the picture.
+4. **Show the user** — `set_playhead` / `select_clips` move the GUI to what
+   you changed.
+5. **Export** — `export_video` returns a `jobId`; poll `get_export_status`
+   until `status` is `done` (the job has `outputPath`) or `failed` (the job has `error`);
+   `cancel_export` stops it. Without `outputPath` the file goes to the
+   workspace's `exports` folder.
+
+Errors come back as tool results with `isError: true`, written so the agent
+can correct itself, e.g.
+
+```
+conflict: 2s-3s on track 't1' overlaps clip 'clip_88413a24' ("Text", 0s-5s). Free ranges on this track: 5-end. Use another start, another track, or add_track.
+Details: {"blockingClipId": "clip_88413a24", "freeRanges": [[5, null]]}
+```
+
+## Example prompts
+
+**Tidy up a screen recording**
+
+> Import C:/Users/me/Videos/demo.mp4, cut the first 3 seconds, zoom in 2x on
+> the top-right corner from 0:12 to 0:16, add a "Product tour" title card at
+> the start, and export an MP4.
+
+Typical calls: `import_media` → `add_clip` → `trim_clip` → `add_zoom` →
+`batch` (title track + text + fade) → `render_frame` at 0:02 and 0:14 →
+`export_video` → `get_export_status`.
+
+**Work on what the user has selected**
+
+> Make the selected clip fade in and out, and put a lower third with my name
+> under it.
+
+Typical calls: `get_ui_state` (selection) → `get_clip` → `set_transition
+{"which": "both"}` → `add_text` with a background → `render_frame`.
+
+**Review**
+
+> Walk me through the timeline and point out gaps or clips that are cut off.
+
+Typical calls: `get_timeline` → `set_playhead` / `select_clips` on each issue
+while explaining → `render_frame` where a picture helps.
+
+## Troubleshooting
+
+- **"No Clipwright server at http://127.0.0.1:8760"** — start it with
+  `clipwright serve`, or drop `--no-autostart` so `clipwright mcp` starts it.
+  If auto-start fails, read `<temp dir>/clipwright-serve-8760.log`.
+- **Port in use** — `clipwright mcp` reports when something other than
+  Clipwright answers on the port. Run the editor elsewhere
+  (`clipwright serve --port 8770`) and use that URL
+  (`http://127.0.0.1:8770/mcp`, or `clipwright mcp --url http://127.0.0.1:8770/mcp`).
+- **403 "Host ... is not allowed" / 421 "Invalid Host header"** — Clipwright
+  only accepts requests addressed to `127.0.0.1`, `localhost` or `::1` (DNS
+  rebinding protection), and rejects browser requests from other websites
+  (`Origin`). To reach it under another name, set
+  `CLIPWRIGHT_ALLOWED_HOSTS=name1,name2` before `clipwright serve`.
+- **The agent's edits do not appear** — make sure the browser tab and the
+  agent use the same server (port). Edits by an agent appear in the activity
+  log with source `mcp`.
+- **Tool list looks outdated** — the list is generated per request; reconnect
+  the client (Claude Code: `/mcp`) after upgrading Clipwright.
+
+## LAN mode (no authentication)
+
+`clipwright serve --host 0.0.0.0` (or `CLIPWRIGHT_ALLOWED_HOSTS=*`) lets other
+machines reach the editor and its MCP endpoint, e.g. an agent on another
+computer at `http://<your-ip>:8760/mcp`. In this mode any Host name is
+accepted; browser requests are still refused unless they come from the editor's
+own page (same origin) or an allowed name, so other websites cannot drive it.
+
+**There is no authentication.** Anyone who can reach the port can edit and
+delete your projects, import files the server can read, and write exports
+wherever the server process may write. Use LAN mode only on a network you
+trust, and stop the server when you are done.

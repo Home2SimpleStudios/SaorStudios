@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clipwright</title>
+  <meta name="color-scheme" content="dark light">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+
+  <script src="js/theme-boot.js"></script>
+
+  <!-- Bare specifiers -> pristine vendored ES modules (no build step). -->
+  <script type="importmap">
+    {
+      "imports": {
+        "preact": "./vendor/preact-10.29.8/preact.module.js",
+        "preact/hooks": "./vendor/preact-10.29.8/hooks.module.js",
+        "htm": "./vendor/htm-3.1.1/htm.module.js"
+      }
+    }
+  </script>
+
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/topbar.css">
+  <link rel="stylesheet" href="css/library.css">
+  <link rel="stylesheet" href="css/preview.css">
+  <link rel="stylesheet" href="css/inspector.css">
+  <link rel="stylesheet" href="css/timeline.css">
+  <link rel="stylesheet" href="css/dialogs.css">
+</head>
+<body>
+  <div id="app"></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

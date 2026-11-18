@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "clipwright": {
+      "command": "clipwright",
+      "args": ["mcp"]
+    }
+  }
+}

@@ -1,0 +1,121 @@
+/* Inspector panel. Sections/fields come from the kit (components.css). */
+
+.inspector-header { gap: var(--space-2); }
+.inspector-heading { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.inspector-heading .panel-subtitle { font-size: var(--font-size-xs); }
+.inspector-body { --field-label-w: 64px; }
+.inspector-body .field { column-gap: var(--space-1-5); }
+.inspector-body .number-field-label { padding-left: var(--space-1-5); }
+.inspector-body .number-field-input { padding-right: var(--space-1-5); }
+
+/* Clip-type chip: small square tinted with the clip hue */
+.clip-type-chip {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-md);
+  background: var(--surface-3);
+  color: var(--text-muted);
+}
+.clip-type-chip--video { background: var(--clip-video-bg); color: var(--clip-video-detail); }
+.clip-type-chip--audio { background: var(--clip-audio-bg); color: var(--clip-audio-detail); }
+.clip-type-chip--image { background: var(--clip-image-bg); color: var(--clip-image-detail); }
+.clip-type-chip--text { background: var(--clip-text-bg); color: var(--clip-text-detail); }
+.clip-type-chip--shape { background: var(--clip-shape-bg); color: var(--clip-shape-detail); }
+
+/* Property layouts */
+.prop-slider { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.prop-slider .slider { flex: 1; min-width: 0; }
+.prop-slider .number-field { flex: none; width: 64px; }
+.prop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-1-5); }
+
+.prop-group { display: flex; flex-direction: column; gap: var(--space-1-5); }
+.prop-actions { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-top: var(--space-1); }
+.prop-readout { font-size: var(--font-size-sm); color: var(--text-muted); overflow-wrap: anywhere; }
+.field-control > .prop-readout { flex: 1 1 auto; }
+.inspector-note { margin: 0; font-size: var(--font-size-sm); color: var(--text-subtle); }
+
+/* Colour + alpha percentage */
+.alpha-color { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
+.alpha-color .color-field { flex: 1; min-width: 0; }
+.alpha-color .number-field { flex: none; width: 44px; }
+.alpha-color .color-field-hex { min-width: 0; }
+
+/* Locked tracks: ClipSection wraps controls in <fieldset disabled>; reset its chrome. */
+.inspector-fieldset {
+  display: contents;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.inspector-fieldset:disabled .field-control,
+.inspector-fieldset:disabled .prop-actions,
+.inspector-fieldset:disabled .prop-grid,
+.inspector-fieldset:disabled .text-area { opacity: 0.55; }
+.inspector-locked {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  margin: var(--space-2) var(--space-3) 0;
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-size: var(--font-size-sm);
+}
+.inspector-locked > span { flex: 1; min-width: 0; }
+
+/* Editable clip name in the header */
+.inspector-name { width: 100%; margin-left: calc(-1 * var(--space-1-5)); }
+.inspector-name:not(:hover):not(:focus-within) { background: transparent; border-color: transparent; box-shadow: none; }
+.inspector-name .text-field-input { font-weight: var(--font-weight-semibold); }
+
+/* Keyframe diamond toggle */
+.kf-toggle { width: 24px; height: 24px; color: var(--text-disabled); }
+.kf-toggle .icon { width: 12px; height: 12px; }
+.kf-toggle:hover { color: var(--text-muted); }
+.kf-toggle--animated { color: var(--accent-text); }
+.kf-toggle--on,
+.kf-toggle[aria-pressed="true"] { color: var(--accent); }
+.kf-toggle[aria-pressed="true"] .icon { width: 13px; height: 13px; }
+
+.kf-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--space-1);
+  padding: 0 var(--space-0-5);
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+}
+.kf-nav-label { font-size: var(--font-size-xs); color: var(--accent-text); font-weight: var(--font-weight-medium); }
+.kf-nav .icon-btn { color: var(--accent-text); }
+
+/* Project summary list */
+.summary-list { display: flex; flex-direction: column; gap: var(--space-1-5); }
+.summary-list > div { display: grid; grid-template-columns: var(--field-label-w) minmax(0, 1fr); gap: var(--space-2); }
+.summary-list dt { font-size: var(--font-size-sm); color: var(--text-muted); }
+.summary-list dd { font-size: var(--font-size-sm); color: var(--text); }
+.summary-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--font-size-xs); }
+
+/* Animation section: keyframe list and zoom helper */
+.kf-list, .zoom-helper { display: flex; flex-direction: column; gap: var(--space-1); }
+.zoom-helper { margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--border-subtle); }
+.kf-list-title { font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.kf-row { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.4fr) auto; align-items: center; gap: var(--space-1); }
+.kf-time {
+  padding: 0 var(--space-1);
+  height: var(--control-h-sm);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+.kf-time:hover { background: var(--surface-3); }
+.kf-value { font-size: var(--font-size-sm); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
