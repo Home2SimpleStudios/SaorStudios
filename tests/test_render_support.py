@@ -21,7 +21,11 @@ FFMPEG = shutil.which("ffmpeg")
 FFPROBE = shutil.which("ffprobe")
 needs_ffmpeg = pytest.mark.skipif(not (FFMPEG and FFPROBE), reason="FFmpeg/ffprobe not on PATH")
 
-LUMA_STEP = 5  # frame n of the counter videos has grey level 16 + 5n
+# Counter videos show their frame number n as two grey levels: the left half is 16 + 30 x (n // 8) and the
+# right half 16 + 30 x (n % 8). The steps are wide so that colour rounding, which differs between FFmpeg
+# versions and CPU types, can never change which frame a test reads.
+COUNTER_STEP = 30
+COUNTER = "format=gray,geq=lum='16+30*if(lt(X,W/2),floor(N/8),mod(N,8))',format=yuv420p"
 
 
 def ff(*args):
@@ -32,6 +36,14 @@ def probe(path):
     out = subprocess.run([FFPROBE, "-v", "error", "-show_streams", "-show_format", "-of", "json", str(path)],
                          capture_output=True, text=True, check=True).stdout
     return json.loads(out)
+
+
+def video_frame_count(path):
+    """Frames in the first video stream, counted by decoding (container metadata can be wrong)."""
+    out = subprocess.run([FFPROBE, "-v", "error", "-select_streams", "v:0", "-count_frames", "-show_entries",
+                          "stream=nb_read_frames", "-of", "csv=p=0", str(path)],
+                         capture_output=True, text=True, check=True).stdout
+    return int(out.strip().rstrip(","))
 
 
 @pytest.fixture(scope="session")
@@ -48,16 +60,17 @@ def media(tmp_path_factory):
     # A white square on transparent: for blur edge measurements.
     files["white"] = d / "white.png"
     Image.new("RGBA", (100, 100), (255, 255, 255, 255)).save(files["white"])
-    counter = "color=black:s=64x36:r=10:d=4,format=gray,geq=lum='16+5*N',format=yuv420p"
-    # Counter video, 10 fps, 4 s: frame n has grey level 16+5n (lossless), plus a 1 kHz mono tone.
+    # Counter video, 10 fps, 4 s: 40 numbered frames (lossless), plus a 1 kHz mono tone.
     files["count"] = d / "count.mp4"
-    ff("-f", "lavfi", "-i", counter, "-f", "lavfi", "-i", "sine=f=1000:sample_rate=48000:d=4",
-       "-c:v", "libx264", "-qp", "0", "-c:a", "aac", "-b:a", "192k", "-shortest", files["count"])
+    ff("-f", "lavfi", "-i", f"color=black:s=64x36:r=10:d=4,{COUNTER}", "-f", "lavfi", "-i",
+       "sine=f=1000:sample_rate=48000:d=4", "-c:v", "libx264", "-qp", "0", "-c:a", "aac", "-b:a", "192k",
+       files["count"])
+    assert video_frame_count(files["count"]) == 40
     # Variable frame rate: frames 0-9 at 0.0-0.9 s, then a gap, frames 10-19 at 1.6-2.5 s.
     files["vfr"] = d / "vfr.mkv"
-    ff("-f", "lavfi", "-i", "color=black:s=64x36:r=10:d=2,format=gray,geq=lum='16+5*N',format=yuv420p,"
-       "setpts='(N*0.1+if(gte(N,10),0.6,0))/TB'", "-fps_mode", "passthrough", "-c:v", "libx264", "-qp", "0",
-       files["vfr"])
+    ff("-f", "lavfi", "-i", f"color=black:s=64x36:r=10:d=2,{COUNTER},setpts='(N*0.1+if(gte(N,10),0.6,0))/TB'",
+       "-fps_mode", "passthrough", "-c:v", "libx264", "-qp", "0", files["vfr"])
+    assert video_frame_count(files["vfr"]) == 20
     # Audio: 1 kHz tones (amplitude 0.5), mono and stereo, 4 s.
     files["mono"] = d / "mono.wav"
     ff("-f", "lavfi", "-i", "sine=f=1000:sample_rate=44100:d=4,volume=4", "-ac", "1", files["mono"])
@@ -160,10 +173,12 @@ def assert_colour(actual, expected, tol=2):
     assert all(abs(a - e) <= tol for a, e in zip(actual, expected)), f"colour {actual} != expected {expected} (±{tol})"
 
 
-def frame_index_of(img, x=None, y=None):
-    """Frame number encoded by the counter videos (grey 16+5n, made full-range before encoding)."""
-    grey = img.convert("L").getpixel((x if x is not None else img.width // 2, y if y is not None else img.height // 2))
-    return round((grey - 16) / LUMA_STEP)
+def frame_index_of(img):
+    """Frame number shown by a counter video that fills the picture (see COUNTER)."""
+    grey = img.convert("L")
+    high, low = (round((grey.getpixel((img.width * quarter // 4, img.height // 2)) - 16) / COUNTER_STEP)
+                 for quarter in (1, 3))
+    return high * 8 + low
 
 
 def video_frames(path, size):
