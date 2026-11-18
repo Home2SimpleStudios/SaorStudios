@@ -173,7 +173,7 @@ class MediaLibrary:
         def started(proc):  # worker thread: remember the process so shutdown() can kill it
             self._procs[job_id] = (proc, transcode.partial_path(out))
             if self._closing:
-                proc.kill()
+                ffmpeg.kill(proc)
         try:
             await asyncio.to_thread(transcode.make_proxy, asset, transcode.proxy_kind(asset), out, progress, started)
         except Exception as err:
@@ -190,13 +190,12 @@ class MediaLibrary:
     async def shutdown(self):
         """Server shutdown: kill running proxy transcodes and delete their partial files."""
         self._closing = True
-        running = list(self._procs.values())
-        for proc, _ in running:
-            proc.kill()
-        await asyncio.to_thread(_reap, running)
+        await asyncio.to_thread(_stop, list(self._procs.values()))
 
 
-def _reap(running):
+def _stop(running):
+    for proc, _ in running:
+        ffmpeg.kill(proc)
     for proc, partial in running:
         try:
             proc.wait(timeout=10)

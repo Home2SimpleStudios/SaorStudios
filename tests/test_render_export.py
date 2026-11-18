@@ -164,7 +164,9 @@ async def test_slow_cancel_kills_ffmpeg_and_removes_the_file(store, media):
     await asyncio.sleep(0.5)
     job = (await store.execute("cancel_export", {"jobId": result["jobId"]}))["job"]
     assert job["status"] == "cancelled"
-    store.services.exporter.threads[result["jobId"]].join(timeout=15)
+    worker = store.services.exporter.threads[result["jobId"]]
+    worker.join(timeout=15)
+    assert not worker.is_alive()                 # FFmpeg really stopped: the worker waits for it to exit
     await asyncio.sleep(0.2)
     assert services_job(store, result["jobId"])["status"] == "cancelled"
     assert not Path(result["outputPath"]).exists()

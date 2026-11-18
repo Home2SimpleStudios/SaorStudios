@@ -155,6 +155,11 @@ def assert_box(actual, expected, tol=1.0):
     assert all(abs(a - e) <= tol for a, e in zip(actual, expected)), f"box {actual} != expected {expected} (±{tol})"
 
 
+def assert_colour(actual, expected, tol=2):
+    """Colours of drawn layers match within `tol` levels: FFmpeg versions round the overlay blend differently."""
+    assert all(abs(a - e) <= tol for a, e in zip(actual, expected)), f"colour {actual} != expected {expected} (±{tol})"
+
+
 def frame_index_of(img, x=None, y=None):
     """Frame number encoded by the counter videos (grey 16+5n, made full-range before encoding)."""
     grey = img.convert("L").getpixel((x if x is not None else img.width // 2, y if y is not None else img.height // 2))

@@ -9,9 +9,9 @@ from clipwright.core.errors import CommandError
 from clipwright.render.fonts import FontRegistry
 from clipwright.render.frame import render_frame
 from clipwright.render.text import layout
-from test_render_support import (add_asset, add_clip, add_track, assert_box, bbox_of, bright_bbox, expected_box,
-                                 frame_index_of, image_asset, media, needs_ffmpeg, new_project, png_image,  # noqa: F401
-                                 rotated_bounds, shape_clip)
+from test_render_support import (add_asset, add_clip, add_track, assert_box, assert_colour, bbox_of, bright_bbox,
+                                 expected_box, frame_index_of, image_asset, media, needs_ffmpeg,  # noqa: F401
+                                 new_project, png_image, rotated_bounds, shape_clip)
 
 pytestmark = needs_ffmpeg
 FONTS = FontRegistry()
@@ -87,7 +87,7 @@ def test_rotation_is_clockwise_about_the_centre(rotation):
     state = timing.resolve_visual(clip, 0.0, project)
     assert_box(bright_bbox(img, 100), rotated_bounds({"width": 120, "height": 40}, state), tol=2)
     if rotation == 90:  # clockwise in y-down coordinates: the right end swings to the bottom
-        assert img.getpixel((150, 95 + 50)) == (255, 255, 255)
+        assert_colour(img.getpixel((150, 95 + 50)), (255, 255, 255))
 
 
 def test_layering_hidden_tracks_and_background():
@@ -96,19 +96,20 @@ def test_layering_hidden_tracks_and_background():
     shape_clip(project, bottom, 100, 100, fill="#ff0000", x=120, y=90)
     shape_clip(project, top, 100, 100, fill="#00ff00", x=180, y=90)
     img = render(project, 0.0)
-    assert img.getpixel((90, 90)) == (255, 0, 0)       # bottom only
-    assert img.getpixel((150, 90)) == (0, 255, 0)      # overlap: top track wins
-    assert img.getpixel((10, 10)) == (0, 0, 255)       # background
+    assert_colour(img.getpixel((90, 90)), (255, 0, 0))       # bottom only
+    assert_colour(img.getpixel((150, 90)), (0, 255, 0))      # overlap: top track wins
+    assert img.getpixel((10, 10)) == (0, 0, 255)             # background
     top["hidden"] = True
     img = render(project, 0.0)
-    assert img.getpixel((150, 90)) == (255, 0, 0) and img.getpixel((210, 90)) == (0, 0, 255)
+    assert_colour(img.getpixel((150, 90)), (255, 0, 0))
+    assert img.getpixel((210, 90)) == (0, 0, 255)
 
 
 def test_inactive_clips_are_not_drawn():
     project = new_project()
     shape_clip(project, add_track(project), 100, 100, start=1.0, duration=1.0)
     assert render(project, 0.99).getcolors() == [(320 * 180, (0, 0, 0))]
-    assert render(project, 1.0).getpixel((160, 90)) == (255, 255, 255)
+    assert_colour(render(project, 1.0).getpixel((160, 90)), (255, 255, 255))
     assert render(project, 2.0).getcolors() == [(320 * 180, (0, 0, 0))]   # half-open interval
 
 

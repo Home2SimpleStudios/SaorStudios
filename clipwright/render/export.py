@@ -111,8 +111,8 @@ class Exporter:
         with self._lock:
             self._cancelled.add(job_id)
             proc = self._procs.get(job_id)
-        if proc is not None:
-            proc.kill()
+        if proc is not None:  # on a thread: stopping a process tree takes a moment and this runs on the event loop
+            threading.Thread(target=ffmpeg.kill, args=(proc,), daemon=True).start()
         return dict(self.jobs.update(job_id, status="cancelled", message=message))
 
     async def shutdown(self):

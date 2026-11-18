@@ -57,19 +57,34 @@ def run(name, args, timeout=DEFAULT_TIMEOUT):
 def run_argv(command, timeout=DEFAULT_TIMEOUT):
     """Like run() for a complete command line built with argv() (e.g. a render graph)."""
     name = "ffprobe" if "ffprobe" in str(command[0]).lower() else "ffmpeg"
+    proc = subprocess.Popen(command, stdout=PIPE, stderr=PIPE, creationflags=NO_WINDOW)
     try:
-        done = subprocess.run(command, capture_output=True, timeout=timeout, creationflags=NO_WINDOW)
-    except subprocess.TimeoutExpired as err:  # subprocess.run kills the child before raising
-        raise FFmpegError(f"{name} timed out after {timeout:g} s", stderr_tail(err.stderr)) from None
-    if done.returncode != 0:
-        tail = stderr_tail(done.stderr)
-        raise FFmpegError(f"{name} failed: {tail or f'exit code {done.returncode}'}", tail)
-    return done.stdout
+        out, err = proc.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        kill(proc)
+        _, err = proc.communicate()
+        raise FFmpegError(f"{name} timed out after {timeout:g} s", stderr_tail(err)) from None
+    if proc.returncode != 0:
+        tail = stderr_tail(err)
+        raise FFmpegError(f"{name} failed: {tail or f'exit code {proc.returncode}'}", tail)
+    return out
 
 
 def popen(name, args, **kwargs):
     """Start a long-running process (progress parsing, streamed output); the caller owns and reaps it."""
     return subprocess.Popen(argv(name, args), creationflags=NO_WINDOW, **kwargs)
+
+
+def kill(proc):
+    """Stop a running process and everything it started. Blocks for a moment; the caller still reaps `proc`.
+
+    On Windows the `ffmpeg` on PATH is often a small launcher (Chocolatey and Scoop install
+    one) that starts the real FFmpeg as a child. Killing only the launcher would leave the
+    real FFmpeg encoding and its output file locked, so the whole process tree is stopped.
+    """
+    if sys.platform == "win32" and proc.poll() is None:
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True, creationflags=NO_WINDOW)
+    proc.kill()
 
 
 def remove_output(path, attempts=40):
