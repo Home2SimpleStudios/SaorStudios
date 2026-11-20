@@ -11,7 +11,6 @@ thread reaps it and deletes the partial file).
 import asyncio
 import collections
 import copy
-import functools
 import re
 import shutil
 import subprocess
@@ -62,7 +61,7 @@ class Exporter:
         fmt = options.get("format", "mp4")
         spec = FORMATS[fmt]
         include_audio = bool(options.get("includeAudio", True)) and spec["audio"] is not None
-        await asyncio.to_thread(require_encoders, [spec["video"]] + ([spec["audio"]] if include_audio else []),
+        await asyncio.to_thread(ffmpeg.require_encoders, [spec["video"]] + ([spec["audio"]] if include_audio else []),
                                 f"{fmt} export")
         duration = timing.project_duration(project)
         start = float(options.get("start") or 0.0)
@@ -211,23 +210,6 @@ class Exporter:
             except FileExistsError:
                 path = path.with_name(f"{stem}-{n}{path.suffix}")
                 n += 1
-
-
-@functools.cache
-def encoders():
-    """Names of the encoders this FFmpeg build has (runs `ffmpeg -encoders` once)."""
-    try:
-        out = ffmpeg.run("ffmpeg", ["-encoders"], timeout=30).decode("utf-8", "replace")
-    except ffmpeg.FFmpegError as err:
-        raise CommandError("unsupported", f"Could not ask FFmpeg for its encoders: {err.message}") from None
-    return frozenset(m.group(1) for m in re.finditer(r"^\s*[VAS][\w.]{5}\s+(\S+)", out, re.M))
-
-
-def require_encoders(names, what):
-    missing = [n for n in names if n not in encoders()]
-    if missing:
-        raise CommandError("unsupported", f"This FFmpeg build has no {', '.join(missing)} encoder, which "
-                                          f"{what} needs. Install a full FFmpeg build or choose another format.")
 
 
 def _remove(path):

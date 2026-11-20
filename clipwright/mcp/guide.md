@@ -142,6 +142,83 @@ between the two), or `"crop"` to cut away the webcam's edges.
                                    "style": {"fontSize": 48, "align": "left", "background": {"color": "#000000b3"}}}}
 ```
 
+### Graphics designed in HTML
+
+When text and shape clips are not enough (brand cards, icons, gradients,
+glows, charts), write the graphic as an HTML page the size of the project and
+bring it in with `import_html`. Pick the result by what has to happen to it:
+
+| it should... | ask for | then |
+|---|---|---|
+| just sit there | a still (the default) | `add_clip` |
+| move, fade, scale or rotate, part by part | `layers` | one clip per layer, keyframes and transitions |
+| change shape (lines drawing, counters, particles) | a video (`duration`) | `add_clip`; `transparent: true` to lay it over footage |
+
+A lower third in three layers. Each element that should move on its own gets a
+`data-layer` name; `pixelRatio` 2 keeps them sharp:
+
+```json
+{"name": "import_html", "arguments": {"name": "lower-third", "layers": "[data-layer]", "pixelRatio": 2,
+  "html": "<style>div{position:absolute;font-family:Inter;color:#fff}.bar{left:80px;top:860px;width:640px;height:120px;border-radius:16px;background:linear-gradient(90deg,#0b1220,#1d4ed8);box-shadow:0 12px 40px #0008}.name{left:112px;top:876px;font-size:44px;font-weight:700}.role{left:112px;top:934px;font-size:26px;color:#bfdbfe}</style><div class=bar data-layer=bar></div><div class=name data-layer=name>Jane Doe</div><div class=role data-layer=role>Head of Design</div>"}}
+```
+
+The result has one asset per layer and, for each, the `props` that put it back
+where it sat on the page (page px = project px):
+
+```json
+{"placements": [{"assetId": "asset_3f2a9c1d", "name": "bar", "props": {"x": 401.5, "y": 932.5, "scale": 0.39219}},
+                {"assetId": "asset_77b0e2aa", "name": "name", "props": {"x": 212, "y": 903, "scale": 0.10312}},
+                {"assetId": "asset_c41d5e09", "name": "role", "props": {"x": 207.25, "y": 951.75, "scale": 0.09714}}]}
+```
+
+One track per layer (later tracks are on top), then animate. The bar slides
+in, the name rises into place while it fades in, the role fades in last:
+
+```json
+{"name": "batch", "arguments": {"commands": [
+  {"name": "add_track", "params": {"id": "lt-bar"}},
+  {"name": "add_clip", "params": {"id": "bar", "assetId": "asset_3f2a9c1d", "trackId": "lt-bar", "start": 3,
+                                  "duration": 5, "props": {"x": 401.5, "y": 932.5, "scale": 0.39219}}},
+  {"name": "set_transition", "params": {"clipId": "bar", "which": "in", "type": "slide-right", "duration": 0.5}},
+  {"name": "add_track", "params": {"id": "lt-name"}},
+  {"name": "add_clip", "params": {"id": "name", "assetId": "asset_77b0e2aa", "trackId": "lt-name", "start": 3.3,
+                                  "duration": 4.7, "props": {"x": 212, "y": 903, "scale": 0.10312}}},
+  {"name": "set_keyframe", "params": {"clipId": "name", "property": "y", "time": 0, "value": 933, "easing": "easeOut"}},
+  {"name": "set_keyframe", "params": {"clipId": "name", "property": "y", "time": 0.4, "value": 903}},
+  {"name": "set_transition", "params": {"clipId": "name", "which": "in", "type": "fade", "duration": 0.3}},
+  {"name": "add_track", "params": {"id": "lt-role"}},
+  {"name": "add_clip", "params": {"id": "role", "assetId": "asset_c41d5e09", "trackId": "lt-role", "start": 3.5,
+                                  "duration": 4.5, "props": {"x": 207.25, "y": 951.75, "scale": 0.09714}}},
+  {"name": "set_transition", "params": {"clipId": "role", "which": "in", "type": "fade", "duration": 0.4}}
+]}}
+```
+
+A keyframed property ignores its base value, so build keyframes from the
+returned numbers: to pop a layer to 110 %, key `scale` at 1.1 x its `props.scale`.
+
+A moving background or overlay is a video. CSS animations, transitions and SVG
+animations are stepped to each frame's time automatically; anything driven by
+script must be a function of time that the page exposes:
+
+```html
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+  const ctx = document.getElementById('c').getContext('2d');
+  window.renderAt = (seconds) => {           // called before every frame
+    ctx.clearRect(0, 0, 1920, 1080);
+    ctx.fillStyle = '#22d3ee';
+    ctx.fillRect(200 + 300 * seconds, 500, 80, 80);
+  };
+</script>
+```
+
+`import_html {"source": "C:/work/bg.html", "duration": 6}` returns a 6 s video.
+Timers and `requestAnimationFrame` loops are not stepped, so libraries that run
+on them must be driven from `renderAt` (e.g. `timeline.seek(seconds)`). Drawing
+takes about a second per 8 frames at 1080p and one call draws at most 900
+frames: for more, call again with `start` 30, 60... and place the clips back
+to back. Because every frame is a function of page time, the cuts do not show.
+
 ## Tips
 
 - Import media with `import_media` (absolute paths or URLs), then `add_clip`

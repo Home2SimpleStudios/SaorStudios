@@ -46,6 +46,7 @@ installed in the development environment (shown in brackets).
 | Pillow | `pillow>=10.4` (13.0.0) | MIT-CMU |
 | MCP Python SDK | `mcp>=2.3` (2.3.0; with `mcp-types` 2.3.0) | MIT |
 | HTTPX | `httpx>=0.27` (0.28.1) | BSD-3-Clause |
+| websockets | `websockets>=13` (17.4) | BSD-3-Clause |
 
 Their own transitive dependencies (for example Starlette, Pydantic, AnyIO and the `uvicorn[standard]`
 extras) are likewise installed from PyPI under their own licences.
@@ -54,6 +55,11 @@ extras) are likewise installed from PyPI under their own licences.
 
 Clipwright runs the `ffmpeg` and `ffprobe` programs found on `PATH`; it does not include or link
 FFmpeg. FFmpeg is licensed under the LGPL or GPL depending on how your build was configured.
+
+## Web browser (not redistributed)
+
+`import_html` runs the Chrome, Edge, Chromium or Brave already installed on the machine, headless,
+to draw HTML. Clipwright does not include or download a browser.
 
 ## Updating a vendored item
 

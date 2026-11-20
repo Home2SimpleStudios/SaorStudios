@@ -1,10 +1,11 @@
 """probe(), proxy decisions and file-name helpers (no server needed)."""
 
 import pytest
+from PIL import Image
 
 from clipwright.core.errors import CommandError
 from clipwright.media import files, transcode
-from clipwright.media.probe import describe, probe
+from clipwright.media.probe import describe, has_alpha, probe
 from media_fixtures.samples import have_ffmpeg, samples
 
 needs_ffmpeg = pytest.mark.skipif(not have_ffmpeg(), reason="ffmpeg/ffprobe not on PATH")
@@ -38,6 +39,17 @@ def test_probe_kinds(media, name, kind):
         assert info["width"] is None and not info["hasVideo"] and info["duration"] == pytest.approx(2.0, abs=0.05)
     if name == "silent.mp4":
         assert not info["hasAudio"] and info["codecs"]["audio"] is None
+
+
+@needs_ffmpeg
+def test_probe_reports_transparency(media, tmp_path):
+    Image.new("RGBA", (16, 16), (255, 0, 0, 128)).save(tmp_path / "see-through.png")
+    assert probe(tmp_path / "see-through.png")["hasAlpha"] is True
+    assert probe(media["one.png"])["hasAlpha"] is False and probe(media["v.mp4"])["hasAlpha"] is False
+    assert probe(media["a.wav"])["hasAlpha"] is False
+    # A WebM says it only in a tag: its pixel format reads as plain yuv420p.
+    tagged = {"codec_type": "video", "codec_name": "vp9", "pix_fmt": "yuv420p", "tags": {"ALPHA_MODE": "1"}}
+    assert has_alpha(tagged) and not has_alpha({**tagged, "tags": {}})
 
 
 @needs_ffmpeg

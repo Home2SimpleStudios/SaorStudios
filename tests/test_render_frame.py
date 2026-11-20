@@ -4,13 +4,15 @@ import time
 
 import pytest
 
+from clipwright import ffmpeg
 from clipwright.core import timing
 from clipwright.core.errors import CommandError
+from clipwright.media.probe import probe as probe_media
 from clipwright.render.fonts import FontRegistry
 from clipwright.render.frame import render_frame
 from clipwright.render.text import layout
 from test_render_support import (add_asset, add_clip, add_track, assert_box, assert_colour, bbox_of, bright_bbox,
-                                 expected_box, frame_index_of, image_asset, media, needs_ffmpeg,  # noqa: F401
+                                 expected_box, ff, frame_index_of, image_asset, media, needs_ffmpeg,  # noqa: F401
                                  new_project, png_image, rotated_bounds, shape_clip)
 
 pytestmark = needs_ffmpeg
@@ -220,6 +222,26 @@ def test_variable_frame_rate_source(media):
     add_clip(project, add_track(project), "video", asset, duration=2.6)
     for t, frame in ((0.0, 0), (0.35, 3), (1.2, 9), (1.59, 9), (1.6, 10), (1.95, 13), (2.55, 19)):
         assert frame_index_of(render(project, t)) == frame, t
+
+
+def test_transparent_webm_keeps_its_transparency(tmp_path):
+    """Left half opaque red, right half see-through: the background must show through the right half."""
+    if "libvpx-vp9" not in ffmpeg.encoders():
+        pytest.skip("this FFmpeg build cannot write VP9")
+    path = tmp_path / "see-through.webm"
+    ff("-f", "lavfi", "-i", "color=black:s=160x90:r=10:d=1,format=rgba,geq=r=255:g=0:b=0:a='255*lt(X,80)'",
+       "-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p", "-auto-alt-ref", "0", path)
+    info = probe_media(path)
+    assert info["hasAlpha"] and info["codecs"]["video"] == "vp9"
+    project = new_project(background="#0000ff")
+    asset = {"id": "asset_0", "name": path.name, "createdAt": "2026-01-01T00:00:00Z", **info}
+    project["assets"].append(asset)
+    add_clip(project, add_track(project), "video", asset)
+    img = render(project, 0.5)
+    assert_colour(img.getpixel((80, 90)), (255, 0, 0), tol=12)       # VP9 is lossy
+    assert_colour(img.getpixel((240, 90)), (0, 0, 255), tol=2)
+    asset["hasAlpha"] = False     # without the flag FFmpeg's own decoder is used, which drops the alpha plane
+    assert_colour(render(project, 0.5).getpixel((240, 90)), (255, 0, 0), tol=12)
 
 
 def test_missing_media_is_a_clear_error(tmp_path):

@@ -44,9 +44,18 @@ JavaScript front-end with no build step. There is no TypeScript anywhere.
 - Import anything FFmpeg reads: local files (drag and drop or a path), or http(s) URLs. Formats the
   browser cannot play (e.g. HEVC, ProRes) get a preview proxy automatically; export always uses the original.
 - Export MP4 (H.264 + AAC), WebM (VP9 + Opus) or animated GIF; choose size, frame rate, quality and range.
+- Pictures and video with transparency (PNG, WebM with alpha) keep it on the timeline and in the export.
+
+**Graphics from HTML**
+- `import_html` draws a web page (markup, a file or a URL) with the Chrome or Edge already on the
+  machine and imports the result: one transparent image; one image per element (*layers*), each
+  with the position and scale that put it back where it sat on the page, ready to animate with
+  keyframes; or a video stepped frame by frame, opaque or with transparency.
+- CSS animations, transitions and SVG animations are stepped, never played, so every frame shows
+  the exact page time. The bundled text-clip fonts work in the page by family name.
 
 **Agent control (MCP)**
-- One MCP tool per editor command (51 today), generated from the command registry with JSON Schemas
+- One MCP tool per editor command (52 today), generated from the command registry with JSON Schemas
   and read-only/destructive hints.
 - `render_frame` returns the composited frame as an image, so a multimodal agent can look at its work.
 - Every agent command appears in the editor's Activity feed; the top bar shows when an agent is editing.
@@ -64,7 +73,9 @@ JavaScript front-end with no build step. There is no TypeScript anywhere.
   editor still starts; importing media, rendering frames and exporting fail with a message that
   says how to install it. MP4 export needs `libx264` and `aac`, WebM needs `libvpx-vp9` and
   `libopus` (full FFmpeg builds include them).
-- **A Chromium-based browser** (Chrome, Edge). Other browsers have not been tested.
+- **A Chromium-based browser** (Chrome, Edge). Other browsers have not been tested. `import_html`
+  runs the same browser headless; it looks in the usual install locations, and the
+  `CLIPWRIGHT_BROWSER` environment variable names another executable.
 - Node.js 22+ only if you want to run the front-end unit tests.
 
 ## Install and run
@@ -206,7 +217,7 @@ clipwright/
   ffmpeg.py                   the one place that runs ffmpeg / ffprobe
   core/                       project model, commands, undo, workspace, normative timing maths (pure Python)
   server/                     FastAPI app, WebSocket hub, local-only request checks
-  media/                      import, probing, thumbnails, waveforms, proxies, uploads
+  media/                      import, probing, HTML drawing, thumbnails, waveforms, proxies, uploads
   render/                     frame rendering, export jobs, text/shape rasterising, bundled fonts
   mcp/                        MCP server and stdio proxy
   web/                        the front-end: index.html, css/, js/ (plain ES modules), vendor/
@@ -251,6 +262,12 @@ commands, clip properties, transitions, fonts and UI sections, and
   frame-exact.
 - **Scope.** Transitions are per-clip in/out effects (a cross-dissolve is two clips on two tracks).
   There are no captions or transcription, no cursor effects and no nested timelines.
+- **HTML graphics.** `import_html` has been run with Chrome and Edge on Windows only. A page's timers,
+  `requestAnimationFrame` loops and `<video>` elements are not stepped (script-driven motion needs
+  a `renderAt(seconds)` function on the page). Drawing is about 8 frames per second at 1080p and
+  one call draws at most 900 frames. There is no button for it in the editor yet: it is a command
+  (MCP or HTTP) only. Transparent video previews in Chromium-based browsers; thumbnails of
+  transparent video show it without its transparency.
 - **Media files.** Asset paths are stored as absolute paths: moving or renaming source media breaks
   the link (import with `copy: true`, or upload, to keep a copy in the workspace). Deleting an asset
   or a project never deletes your own media files — only copies inside the workspace.
@@ -266,6 +283,10 @@ By default Clipwright listens on `127.0.0.1` only, refuses requests addressed to
 from other machines; anyone who can reach the port can then edit or delete your projects, import
 files the server can read and write exports where it can write. Use that only on a trusted network
 — see [LAN mode in docs/MCP.md](docs/MCP.md#lan-mode-no-authentication).
+
+`import_html` opens the page it is given in a headless browser with a throwaway profile: the
+page's scripts run, it can load from the network, and a local page can show local files. Give it
+pages you would be willing to open in your own browser.
 
 ## Roadmap ideas (not implemented)
 
@@ -284,5 +305,5 @@ licence.
 
 It bundles Preact, htm, the Inter variable font, Lucide icon paths, and the Inter, Crimson Text,
 IBM Plex Mono and Bebas Neue fonts for text clips, each under its own licence; it depends on
-FastAPI, Uvicorn, python-multipart, Pillow, the MCP Python SDK and HTTPX, and uses FFmpeg (not
-bundled). Details and licence texts: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+FastAPI, Uvicorn, python-multipart, Pillow, the MCP Python SDK, HTTPX and websockets, and uses
+FFmpeg and, for `import_html`, your own Chromium-based browser (neither is bundled). Details and licence texts: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
