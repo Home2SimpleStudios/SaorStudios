@@ -45,6 +45,7 @@ MAX_SIGMA = 512.0   # blur sigma cap, layer px
 SAMPLE_RATE = 48000
 OVERLAY = "overlay=eof_action=pass:format=rgb:alpha=premultiplied"
 GEOMETRY = ("x", "y", "scale", "rotation")
+ALPHA_DECODERS = {"vp8": "libvpx", "vp9": "libvpx-vp9"}
 
 
 def build_graph(project, start, end, width, fps, include_audio, tmpdir, fonts=None, out_filter="null"):
@@ -80,7 +81,7 @@ def build_graph(project, start, end, width, fps, include_audio, tmpdir, fonts=No
             span = span if asset.get("hasAudio") else None
             if not visual and span is None:
                 continue
-            idx, seek, length = media_input(g, clip, path, out, na, span)
+            idx, seek, length = media_input(g, clip, asset, path, out, na, span)
             if visual:
                 layers.append(video_layer(g, idx, seek, length, project, clip, asset, out, na, nb, tag))
             if span:
@@ -207,13 +208,16 @@ def is_cropped(crop):
 
 # ------------------------------------------------------------- visual layers
 
-def media_input(g, clip, path, out, na, span):
+def media_input(g, clip, asset, path, out, na, span):
     """Seek a video/audio file once for both streams. Returns (input index, seek, length read)."""
     t_first = min(frame_time(out, na), span[0]) if span else frame_time(out, na)
     t_last = min(frame_time(out, out["frames"]), timing.clip_end(clip))
     seek = max(0.0, timing.source_time(clip, t_first) - PREROLL)
     length = timing.source_time(clip, t_last) - seek + 0.5
-    return add_input(g, "-ss", f"{seek:.6f}", "-t", f"{length:.6f}", "-i", path), seek, length
+    # FFmpeg's own VP8/VP9 decoders drop a WebM's transparency; the libvpx ones keep it.
+    decoder = ALPHA_DECODERS.get((asset.get("codecs") or {}).get("video")) if asset.get("hasAlpha") else None
+    return add_input(g, *(["-c:v", decoder] if decoder else []), "-ss", f"{seek:.6f}", "-t", f"{length:.6f}",
+                     "-i", path), seek, length
 
 
 def video_timing(clip, out, seek, length, na, nb):

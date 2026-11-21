@@ -51,7 +51,7 @@ agents are both clients of the same command layer.
  │        ├─ History (undo/redo snapshots)      ── media/commands.py        │
  │        ├─ Workspace (autosave project.json)  ── render/commands.py       │
  │        └─ Jobs (exports, proxies)                                        │
- │  media/   ffprobe, thumbnails, filmstrips, waveforms, proxies, uploads   │
+ │  media/   ffprobe, thumbnails, waveforms, proxies, uploads, HTML drawing │
  │  render/  FFmpeg filter graph, Pillow text/shapes, export jobs, fonts    │
  │  ffmpeg.py  the one place that finds and runs ffmpeg / ffprobe           │
  └──────────────────────────────────────────────────────────────────────────┘
@@ -122,9 +122,9 @@ names; in LAN mode it is turned off and `LocalOnlyMiddleware` enforces the
 Origin rule.
 
 **There is no authentication.** Anyone who can reach the port can edit and
-delete projects, import any file the server process can read, and write exports
-wherever it can write. LAN mode is for trusted networks only (see
-[MCP.md](MCP.md), "LAN mode").
+delete projects, import any file the server process can read, have a headless
+browser open any page (`import_html`), and write exports wherever it can write.
+LAN mode is for trusted networks only (see [MCP.md](MCP.md), "LAN mode").
 
 ---
 
@@ -151,7 +151,8 @@ clipwright/
     ws.py                   Hub (fan-out) + ui_state intake
     security.py             LocalOnlyMiddleware
     routes_core.py          /api/health /api/state /api/commands /api/command
-  media/                    import, probe, thumbnails, filmstrips, waveforms, proxies, uploads
+  media/                    import, probe, HTML drawing (headless browser), thumbnails, filmstrips,
+                            waveforms, proxies, uploads
   render/                   frame render, export, text/shape rasterising, bundled fonts
   mcp/                      MCP server (server.py), stdio proxy (stdio.py), agent guide (guide.md)
   web/
@@ -225,7 +226,7 @@ Filled from ffprobe by `media/probe.py` on import.
 {"id": "asset_1a2b3c4d", "kind": "video", "name": "screen.mp4",
  "path": "C:/Users/me/Videos/screen.mp4",
  "duration": 12.48, "width": 2560, "height": 1440, "fps": 60,
- "hasVideo": true, "hasAudio": true, "channels": 2, "size": 48211234,
+ "hasVideo": true, "hasAudio": true, "hasAlpha": false, "channels": 2, "size": 48211234,
  "codecs": {"video": "h264", "audio": "aac"},
  "createdAt": "2026-11-17T23:41:00Z"}
 ```
@@ -238,6 +239,7 @@ Filled from ffprobe by `media/probe.py` on import.
 | width, height | display size after rotation metadata (phone videos); `null` for audio |
 | fps | average frame rate; `null` for images and audio |
 | hasVideo, hasAudio | stream presence |
+| hasAlpha | the pictures carry transparency (a PNG with an alpha channel, a WebM with an alpha plane). Absent on assets imported before this field existed, which reads as false. The exporter needs it to pick a decoder that keeps a WebM's alpha (5.7) |
 | channels | channel count of the first audio stream, or `null` |
 | size | bytes |
 | codecs | `{video, audio}` codec names or null; used to decide on proxies |
@@ -503,6 +505,12 @@ overlaid at its rounded position instead) → `overlay`. Animated opacity and
 blur, which FFmpeg cannot take as expressions, are sampled with
 `resolve_visual` at every output frame and sent with `sendcmd`.
 
+Transparency in the source (a PNG's alpha channel, a WebM's alpha plane) is
+kept on both sides: the canvas draws it as it is, and the exporter's layers are
+RGBA from the first filter on. One special case: FFmpeg's own VP8/VP9 decoders
+drop a WebM's alpha plane, so an asset with `hasAlpha` and one of those codecs
+is opened with the libvpx decoder (`ALPHA_DECODERS` in `render/graph.py`).
+
 ### 5.8 Effects
 
 Applied per pixel on non-linear sRGB channels in [0,1], clamping to [0,1]
@@ -765,7 +773,7 @@ Switching projects resets it.
 
 ## 7. Command catalogue
 
-51 commands. Legend: **M** mutates (undoable unless noted), **R** read-only,
+52 commands. Legend: **M** mutates (undoable unless noted), **R** read-only,
 **S** side effect only (neither). Every param is camelCase; "→" is the result.
 Unless stated, unknown ids → `not_found`, locked track → `locked`. The
 authoritative list is `GET /api/commands` (or the MCP tool list); each entry's
@@ -796,6 +804,7 @@ authoritative list is `GET /api/commands` (or the MCP tool list); each entry's
 ### Assets — `media/commands.py`
 
 - `import_media` M — `{sources: [string] (absolute local paths or http(s) URLs, 1..50), copy=false, names?: [string]}` → `{assets: [asset]}`. `prepare` does downloads (URLs always land in `media/`, at most 4 GB each), copying (`copy: true`) and ffprobe outside the lock; the handler appends the assets. All sources succeed or nothing is imported. Starts `proxy` jobs for media the browser cannot play. Recordings without a duration are repaired (8.2). Errors: missing file / unreadable media → invalid_params naming the source; download failure → invalid_params with the HTTP status. Undo removes the assets (files stay on disk).
+- `import_html` M — `{html | source (absolute .html path or http(s) URL), name?, width?, height? (page size in CSS px; default: the project's), pixelRatio=1 (1..4), layers? (CSS selector), duration? (s; makes a video), start=0 (page time of the still / first frame), fps? (default: project fps), transparent=false (video only)}` → `{assets: [asset], placements: [{assetId, name, props: {x, y, scale}}]}`. `prepare` draws the page in a headless browser (below) and probes the files, which land in `media/`; the handler appends the assets like `import_media`. One of three results: a **still** (one PNG of the page, transparent where the page paints nothing); **layers** (one PNG per element matching `layers`, cut to the pixels it draws and named after its `data-layer` attribute, id, or `layer-N`; a layer inside another is left out of the outer one); or a **video** (`ceil(duration·fps)` frames, frame n at page time `start + n/fps`; H.264 MP4 on a white page, or VP9 WebM with alpha when `transparent`). `props` are the clip fields that show the picture where it sat on the page at its designed size, taking page px as project px: x, y = the centre of its box, `scale = box width / natural width` (5.6). Errors: neither or both of html/source, layers with duration, an odd video size, more than 900 frames, a bad path, a page that does not open, an invalid or unmatched selector, a layer that draws nothing, a script error in the page → invalid_params; no browser, or no encoder → unsupported. Files written before a failure are removed. Undo removes the assets (files stay).
 - `list_assets` R — `{}` → `{assets: [asset + {"usedBy": n}]}`.
 - `rename_asset` M — `{assetId, name}` → `{assetId, name}`. The file on disk is not renamed.
 - `remove_asset` M — `{assetId, removeClips=false}` → `{assetId, removedClipIds}`. In use and not removeClips → conflict listing the clip ids. Files are never deleted, so undo restores everything.
@@ -920,6 +929,42 @@ never modified — the repaired copy lands in `media/` and becomes the asset's
 
 Filmstrips pick one of two strategies by keyframe spacing (seek per tile, or
 one decoding pass); tiles may differ by about one frame between them.
+
+**Drawing HTML** (`import_html`; `media/browser.py`, `media/html.py`,
+`media/html_page.js`). There is no route for it: the command does the work.
+
+- *Browser.* The Chrome, Edge, Chromium or Brave already installed is started
+  headless with a throwaway profile (`$CLIPWRIGHT_BROWSER` names another
+  executable), driven over the DevTools protocol through one WebSocket, and
+  stopped when the command ends, whatever happens. Nothing is downloaded.
+  The process that is started is not always the browser (Edge on Windows
+  hands over to a second process and exits), so `browser.py` never relies on
+  it: the DevTools address is read from the `DevToolsActivePort` file in the
+  profile, the browser is asked to close itself (`Browser.close`), and force,
+  when needed, goes to the process id the browser reported for itself.
+- *Page.* Inline markup is written to a temporary file (with `<!doctype html>`
+  added if it has none) and opened as a `file:` URL, so it can refer to local
+  files; a path or URL is opened as it is. Local pages get the bundled fonts
+  (`render/fonts/`) as `FontFace`s under their family names. Before a picture
+  is taken the page's `load` event, `document.fonts.ready` and, if the page
+  sets it, the promise `window.ready` are awaited.
+- *Time is stepped, never played.* The page's animation clock is stopped
+  before it loads (`Animation.setPlaybackRate 0`). To show page time t,
+  `seek(t)` in `html_page.js` calls the page's `window.renderAt(t)` if it
+  defines one, then pauses every CSS animation, CSS transition and Web
+  Animation at `t − (the time it first appeared)` — 0 for those present at the
+  first seek — and every SVG at t, and waits one frame. So a video frame shows
+  exactly its page time however slow the drawing is, and an animation can be
+  drawn in pieces. Timers, `requestAnimationFrame` loops and `<video>`
+  elements run in real time and are not synchronised.
+- *Layers.* For each matching element in turn, everything else is hidden with
+  `visibility` (other layers nested inside it included), the viewport is
+  captured on a transparent background, and the picture is cut to the bounding
+  box of its non-transparent pixels. Ink outside the page is lost.
+- *Video.* Each frame is a PNG screenshot piped into FFmpeg: H.264 (CRF 16) or,
+  with transparency, VP9 with an alpha plane (CRF 20); BT.709, one keyframe per
+  second. Measured at about 8 frames per second at 1080p; at most 900 frames
+  per call and 15 minutes per job.
 
 ### 8.3 Render — `render/routes.py`
 
@@ -1108,8 +1153,11 @@ argv(name, args) -> list     # adds -hide_banner (and -nostdin for ffmpeg)
 run(name, args, timeout=600) -> bytes   # stdout; raises FFmpegError(message, stderr) on failure/timeout
 run_argv(command, timeout=600) -> bytes # same for a complete command line built with argv()
 popen(name, args, **kwargs)  # long-running process (progress parsing); caller reaps it
+kill(proc)                   # stop a process and everything it started (also used for the headless browser)
 remove_output(path)          # delete a (partial) output file, retrying briefly while Windows holds a lock
 version() -> (major, minor)  # cached; (99, 0) for git builds
+encoders() -> frozenset      # cached; this build's encoder names
+require_encoders(names, what)  # CommandError("unsupported", ...) if one is missing
 stderr_tail(data, lines=6)
 class FFmpegError(Exception): message, stderr
 NO_WINDOW, PIPE, DEVNULL
@@ -1120,7 +1168,7 @@ default; `render_frame` uses 120 s and reports a timeout as `internal`). Long
 jobs (proxies, exports) are tracked and killed on shutdown; short calls
 (thumbnails, filmstrips, waveforms) are bounded by their timeouts. Render-only
 helpers stay in `render/` (`filter_script_args` and `audio_channels` in
-`graph.py`, `require_encoders` in `export.py`). Callers turn `FFmpegError`
+`graph.py`). Callers turn `FFmpegError`
 into the `CommandError` that fits (bad input media vs. a rendering failure).
 Nothing runs at import time, so the app starts and the tests build services
 without FFmpeg installed. FFmpeg 7.1 is what Clipwright was tested with; the
@@ -1135,8 +1183,15 @@ media/__init__.py   setup(services): services.media = MediaLibrary(services); im
                     mount(app, services): include routes; returns a context that calls shutdown() on exit
 media/probe.py      probe(path) -> dict   # asset fields except id/name/createdAt; raises CommandError
 media/files.py      URL download (4 GB cap, per-read timeout, overall deadline), safe file names, copying into media/
+media/browser.py    find_browser() -> path | CommandError("unsupported"); candidates();
+                    async with open_page(width, height, pixel_ratio=1, transparent=True) as page:
+                        page.send(method, **params), page.evaluate(js), page.event(name), page.screenshot()
+media/html.py       async render(job, media_dir, fonts) -> [{"path", "name", "box"}]   # still, layers or video
+                    default_name(job); frame_count(job); MAX_FRAMES, MAX_LAYERS
+media/html_page.js  runs inside the drawn page: ready(), seek(seconds), findLayers(selector), solo(index)
 media/library.py    class MediaLibrary:
                         async stage(sources, copy, project_id) -> list[dict]   # import_media's prepare step
+                        async stage_html(job, project_id) -> [(asset, box)]    # import_html's prepare step
                         playable_path(project, asset_id) -> Path   # proxy if ready, else original
                         async thumbnail(project, asset_id, time, height) -> Path
                         async filmstrip(project, asset_id, height, count) -> (Path, tileWidth)
@@ -1145,12 +1200,14 @@ media/library.py    class MediaLibrary:
                         async shutdown()     # kill running proxy transcodes, delete partial files
 media/frames.py     thumbnails, filmstrip tiles, waveform peaks
 media/transcode.py  proxy_kind(asset), make_proxy(...), repair_duration(...)
-media/commands.py   import_media, list_assets, rename_asset, remove_asset
+media/commands.py   import_media, import_html, list_assets, rename_asset, remove_asset
 media/routes.py     /api/upload, /media/{assetId}[/thumbnail|/filmstrip|/waveform]
 ```
 
 FFmpeg/ffprobe calls run in worker threads (`asyncio.to_thread`) and never
 block the event loop. Cache file names include the asset id and parameters.
+The browser is driven from the event loop (it is all awaits); starting and
+stopping it, and Pillow work on screenshots, run in worker threads.
 
 ### 9.6 Render — `clipwright/render/`
 
@@ -1170,7 +1227,6 @@ render/frame.py     render_frame(project, time, width=None, fonts=None) -> PNG b
 render/export.py    class Exporter: async start(project, options) -> job; status(job_id);
                         cancel(job_id, message=...)   # kills FFmpeg; the worker removes the partial file
                         list(); async shutdown()      # cancel unfinished exports, join workers, remove partial files
-                    encoders(), require_encoders(names, what)   # this FFmpeg's encoders -> unsupported error
                     # ffmpeg with -progress pipe:1 in a worker thread; job updates hop onto the event loop
 render/commands.py  render_frame, export_video, get_export_status, cancel_export, list_exports, list_fonts
 render/routes.py    GET /api/frame, GET /api/exports/{jobId}/download, GET /api/fonts, GET /fonts/{file}
@@ -1538,6 +1594,9 @@ node --test "tests/js/*.test.js"
   Render and export tests measure the produced video and audio (geometry,
   animation, effects, levels, fades, speed). Test media is generated with
   `ffmpeg -f lavfi` (`tests/media_fixtures/`).
+- `tests/test_media_html.py` draws small pages and measures the pictures: where
+  each layer lands, and which page time each video frame shows. Those tests
+  need a Chromium-family browser as well and are skipped without one.
 - HTTP tests: `httpx.ASGITransport` with `base_url="http://127.0.0.1:8760"`
   (the security middleware rejects the default `testserver` host). WebSocket
   tests: `starlette.testclient.TestClient(app, base_url=…)` and

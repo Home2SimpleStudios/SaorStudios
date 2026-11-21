@@ -1,9 +1,9 @@
 """MediaLibrary: the media service attached as `services.media` (ARCHITECTURE.md 9.4).
 
-Staging (download / copy / probe) for import_media, derived files (thumbnails,
-filmstrips, waveforms) cached in `projects/<id>/cache/`, and proxy jobs. Every
-ffmpeg call runs in a worker thread so the event loop never blocks. Concurrent
-requests for the same cache file share one computation.
+Staging for import_media (download / copy / probe) and import_html (draw / probe),
+derived files (thumbnails, filmstrips, waveforms) cached in `projects/<id>/cache/`,
+and proxy jobs. Every ffmpeg call runs in a worker thread so the event loop never
+blocks. Concurrent requests for the same cache file share one computation.
 """
 
 import asyncio
@@ -14,7 +14,7 @@ from pathlib import Path
 from .. import ffmpeg
 from ..core.errors import CommandError
 from ..core.model import find_asset, new_id, now_iso
-from . import files, frames, transcode
+from . import files, frames, html, transcode
 from .probe import probe
 
 
@@ -65,8 +65,22 @@ class MediaLibrary:
             owned = files.is_inside(path, media_dir)
             path, info = await asyncio.to_thread(transcode.repair_duration, path, info["hasVideo"], media_dir, owned)
             created.append(path)
-        return {"id": new_id("asset"), "kind": info.pop("kind"), "name": Path(path).name, **info,
-                "createdAt": now_iso()}
+        return _asset(info, Path(path).name)
+
+    async def stage_html(self, job, project_id):
+        """The import_html `prepare` step: draw the page (html.render), then probe what it wrote.
+
+        Returns [(asset, box)] in drawing order; `box` = (left, top, width, height) is where
+        the picture sat on the page, in CSS px.
+        """
+        drawn = await html.render(job, self.services.workspace.media_dir(project_id), self.services.fonts)
+        try:
+            return [(_asset(await asyncio.to_thread(probe, item["path"]), item["name"]), item["box"])
+                    for item in drawn]
+        except BaseException:
+            for item in drawn:
+                Path(item["path"]).unlink(missing_ok=True)
+            raise
 
     # ------------------------------------------------------------ serving
 
@@ -191,6 +205,11 @@ class MediaLibrary:
         """Server shutdown: kill running proxy transcodes and delete their partial files."""
         self._closing = True
         await asyncio.to_thread(_stop, list(self._procs.values()))
+
+
+def _asset(info, name):
+    """An asset (with a fresh id) from probe() fields."""
+    return {"id": new_id("asset"), "kind": info.pop("kind"), "name": name, **info, "createdAt": now_iso()}
 
 
 def _stop(running):

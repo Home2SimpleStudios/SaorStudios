@@ -19,7 +19,7 @@ can do — the GUI and the agent call the same commands.
   - `clipwright://timeline` — the compact timeline summary (`get_timeline`).
   - `clipwright://guide` — a longer agent guide: data-model cheat-sheet and
     worked examples (title card, zoom-and-pan, cross-dissolve,
-    picture-in-picture, lower thirds).
+    picture-in-picture, lower thirds, graphics from HTML).
 - **Images** — `render_frame` returns the composited frame as an image, so a
   multimodal agent can look at its work.
 
@@ -122,7 +122,7 @@ the client closes; the next session starts it again.
 | category | tools |
 |---|---|
 | Project | `get_timeline`, `get_project`, `update_project`, `rename_project`, `new_project`, `open_project`, `list_projects`, `delete_project` |
-| Assets | `import_media`, `list_assets`, `rename_asset`, `remove_asset` |
+| Assets | `import_media`, `import_html`, `list_assets`, `rename_asset`, `remove_asset` |
 | Tracks | `add_track`, `update_track`, `move_track`, `remove_track` |
 | Clips | `add_clip`, `add_text`, `add_shape`, `update_clip`, `get_clip`, `move_clip`, `move_clips`, `trim_clip`, `split_clip`, `duplicate_clips`, `set_clip_speed`, `detach_audio`, `remove_clips` |
 | Animation | `set_keyframe`, `remove_keyframe`, `clear_keyframes`, `add_zoom`, `set_transition` |
@@ -177,6 +177,18 @@ Typical calls: `import_media` → `add_clip` → `trim_clip` → `add_zoom` →
 Typical calls: `get_ui_state` (selection) → `get_clip` → `set_transition
 {"which": "both"}` → `add_text` with a background → `render_frame`.
 
+**Graphics designed in HTML**
+
+> Design a lower third for "Jane Doe, Head of Design" in our brand colours as
+> HTML, bring it in as layers, and animate it in over the interview from 0:03
+> to 0:08.
+
+Typical calls: `import_html {"html": …, "layers": "[data-layer]", "pixelRatio": 2}`
+→ `batch` (a track and an `add_clip` with the returned `props` per layer, then
+`set_keyframe` / `set_transition`) → `render_frame`. For a background that
+moves by itself, `import_html` with `duration` returns a video instead. The
+agent needs Chrome, Edge or Chromium on the machine that runs Clipwright.
+
 **Review**
 
 > Walk me through the timeline and point out gaps or clips that are cut off.
@@ -203,6 +215,14 @@ while explaining → `render_frame` where a picture helps.
   log with source `mcp`.
 - **Tool list looks outdated** — the list is generated per request; reconnect
   the client (Claude Code: `/mcp`) after upgrading Clipwright.
+- **`import_html`: "none was found" / "did not start in headless mode"** — it
+  draws with the Chrome, Edge, Chromium or Brave installed on the machine that
+  runs `clipwright serve`. Install one, or set `CLIPWRIGHT_BROWSER` to the
+  browser's executable before starting Clipwright.
+- **`import_html` takes long** — a video is drawn at about 8 frames per second
+  at 1080p, and the tool call returns only when it is done. If your client
+  gives up on long tool calls, draw shorter pieces (`start`, `duration`) and
+  place the clips back to back.
 
 ## LAN mode (no authentication)
 

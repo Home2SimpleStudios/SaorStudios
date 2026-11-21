@@ -112,6 +112,24 @@ def version():
     return (int(match.group(1)), int(match.group(2))) if match else (99, 0)
 
 
+@functools.cache
+def encoders():
+    """Names of the encoders this FFmpeg build has (runs `ffmpeg -encoders` once)."""
+    try:
+        out = run("ffmpeg", ["-encoders"], timeout=30).decode("utf-8", "replace")
+    except FFmpegError as err:
+        raise CommandError("unsupported", f"Could not ask FFmpeg for its encoders: {err.message}") from None
+    return frozenset(m.group(1) for m in re.finditer(r"^\s*[VAS][\w.]{5}\s+(\S+)", out, re.M))
+
+
+def require_encoders(names, what):
+    """Raise `unsupported` unless this FFmpeg build has every encoder in `names` (`what` needs them)."""
+    missing = [n for n in names if n not in encoders()]
+    if missing:
+        raise CommandError("unsupported", f"This FFmpeg build has no {', '.join(missing)} encoder, which "
+                                          f"{what} needs. Install a full FFmpeg build or choose another format.")
+
+
 def stderr_tail(data, lines=6):
     """Last `lines` lines of stderr as one string (bytes or str accepted)."""
     if not data:

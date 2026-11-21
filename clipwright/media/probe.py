@@ -4,6 +4,7 @@
 """
 
 import json
+import re
 from pathlib import Path
 
 from ..core.errors import CommandError
@@ -14,8 +15,11 @@ IMAGE_FORMATS = ("image2", "png_pipe", "jpeg_pipe", "webp_pipe", "bmp_pipe", "ti
                  "heif", "avif", "psd_pipe", "qoi_pipe", "pgm_pipe", "ppm_pipe", "dpx_pipe", "exr_pipe")
 
 
+ALPHA_FORMATS = re.compile(r"yuva|gbrap|rgba|bgra|argb|abgr|ya\d|pal8")   # pix_fmt names with an alpha channel
+
+
 def probe(path):
-    """Return {kind, path, duration, width, height, fps, hasVideo, hasAudio, channels, size, codecs}."""
+    """Return {kind, path, duration, width, height, fps, hasVideo, hasAudio, hasAlpha, channels, size, codecs}."""
     path = Path(path)
     if not path.exists():
         raise CommandError("invalid_params", f"File not found: '{path}'. Give an absolute path to an existing "
@@ -59,10 +63,18 @@ def describe(info, path):
         "fps": _fps(video) if kind == "video" else None,
         "hasVideo": video is not None,
         "hasAudio": audio is not None,
+        "hasAlpha": video is not None and has_alpha(video),
         "channels": int(audio["channels"]) if audio and audio.get("channels") else None,
         "size": path.stat().st_size,
         "codecs": {"video": video and video.get("codec_name"), "audio": audio and audio.get("codec_name")},
     }
+
+
+def has_alpha(stream):
+    """True if the pictures carry transparency. WebM keeps its alpha plane beside the
+    colour planes and only says so in a tag; every other format shows it in the pixel format."""
+    tags = {key.lower(): value for key, value in stream.get("tags", {}).items()}
+    return tags.get("alpha_mode") == "1" or bool(ALPHA_FORMATS.match(stream.get("pix_fmt") or ""))
 
 
 def display_size(stream):
