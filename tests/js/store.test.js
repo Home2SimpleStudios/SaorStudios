@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   applyServerMessage, clearDrafts, createStore, initialState, mergePatch, selectClip,
   selectDuration, selectProject, setDraft, setSelection, shallowEqual,
-} from '../../clipwright/web/js/core/store.js';
+} from '../../saor/web/js/core/store.js';
 
 const clip = (id, start, duration, extra = {}) => ({ id, type: 'text', start, duration, x: 0, text: { content: id, color: '#fff' }, ...extra });
 const project = () => ({

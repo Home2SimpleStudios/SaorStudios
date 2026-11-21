@@ -1,5 +1,5 @@
 {
- "_comment": "Shared test vectors for clipwright/core/timing.py and web/js/core/timing.js. fn is the Python name (JS uses camelCase). Numbers compare with tolerance 1e-9. Text measure: width(s) = len(s) * charWidth * fontSize (fontSize from the measure spec, else the text's fontSize). 'pluck' maps a list of clips to that field.",
+ "_comment": "Shared test vectors for saor/core/timing.py and web/js/core/timing.js. fn is the Python name (JS uses camelCase). Numbers compare with tolerance 1e-9. Text measure: width(s) = len(s) * charWidth * fontSize (fontSize from the measure spec, else the text's fontSize). 'pluck' maps a list of clips to that field.",
  "cases": [
   {
    "description": "ease linear at u=-0.5",

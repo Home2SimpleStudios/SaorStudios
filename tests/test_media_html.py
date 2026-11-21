@@ -15,8 +15,8 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from clipwright.core.errors import CommandError
-from clipwright.media import browser, html
+from saor.core.errors import CommandError
+from saor.media import browser, html
 from conftest import expect_error, undo_restores
 from test_render_support import (FFMPEG, FFPROBE, assert_box, assert_colour, bbox_of, png_image, video_frame_count,
                                  video_frames)
@@ -137,7 +137,7 @@ def profiles(monkeypatch):
 
     def recording(*args, **options):
         folder = real(*args, **options)
-        if "clipwright-browser-" in folder:
+        if "saor-browser-" in folder:
             made.append(folder)
         return folder
 

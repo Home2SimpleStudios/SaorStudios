@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from clipwright.core import timing
+from saor.core import timing
 
 CASES = json.loads((Path(__file__).parent / "fixtures" / "timing_cases.json").read_text())["cases"]
 

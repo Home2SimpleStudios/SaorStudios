@@ -1,6 +1,6 @@
-# Clipwright over MCP
+# Saor Studios over MCP
 
-Clipwright's headline feature: an AI agent edits your video through the
+Saor Studios' headline feature: an AI agent edits your video through the
 [Model Context Protocol](https://modelcontextprotocol.io) while you watch the
 editor update live in your browser. Anything you can do in the GUI, the agent
 can do — the GUI and the agent call the same commands.
@@ -15,9 +15,9 @@ can do — the GUI and the agent call the same commands.
 - **Instructions** — a short operating guide sent when a client connects
   (units, coordinates, track order, the recommended loop).
 - **Resources**
-  - `clipwright://project` — the full current project document (JSON).
-  - `clipwright://timeline` — the compact timeline summary (`get_timeline`).
-  - `clipwright://guide` — a longer agent guide: data-model cheat-sheet and
+  - `saor://project` — the full current project document (JSON).
+  - `saor://timeline` — the compact timeline summary (`get_timeline`).
+  - `saor://guide` — a longer agent guide: data-model cheat-sheet and
     worked examples (title card, zoom-and-pan, cross-dissolve,
     picture-in-picture, lower thirds, graphics from HTML).
 - **Images** — `render_frame` returns the composited frame as an image, so a
@@ -30,21 +30,21 @@ Two ways in:
 
 | transport | endpoint | use it for |
 |---|---|---|
-| Streamable HTTP | `http://127.0.0.1:8760/mcp` | Claude Code and any client that speaks HTTP. Needs `clipwright serve` running. |
-| stdio | `clipwright mcp` | Clients that only launch stdio servers (Claude Desktop). Forwards to the HTTP endpoint and starts `clipwright serve` in the background if it is not running. |
+| Streamable HTTP | `http://127.0.0.1:8760/mcp` | Claude Code and any client that speaks HTTP. Needs `saor serve` running. |
+| stdio | `saor mcp` | Clients that only launch stdio servers (Claude Desktop). Forwards to the HTTP endpoint and starts `saor serve` in the background if it is not running. |
 
 ## Setup
 
 Start the editor first (it opens the GUI in your browser):
 
 ```
-clipwright serve
+saor serve
 ```
 
 ### Claude Code
 
 ```
-claude mcp add --transport http clipwright http://127.0.0.1:8760/mcp
+claude mcp add --transport http saor http://127.0.0.1:8760/mcp
 ```
 
 Add `--scope project` to share it with your team through a `.mcp.json` in the
@@ -54,7 +54,7 @@ project root, or write that file yourself
 ```json
 {
   "mcpServers": {
-    "clipwright": {
+    "saor": {
       "type": "http",
       "url": "http://127.0.0.1:8760/mcp"
     }
@@ -65,7 +65,7 @@ project root, or write that file yourself
 Prefer stdio (so Claude Code starts the editor for you)?
 
 ```
-claude mcp add --transport stdio clipwright -- clipwright mcp
+claude mcp add --transport stdio saor -- saor mcp
 ```
 
 ### Claude Desktop
@@ -77,33 +77,33 @@ restart Claude Desktop
 ```json
 {
   "mcpServers": {
-    "clipwright": {
-      "command": "clipwright",
+    "saor": {
+      "command": "saor",
       "args": ["mcp"]
     }
   }
 }
 ```
 
-If `clipwright` is installed in a virtual environment that is not on `PATH`,
+If `saor` is installed in a virtual environment that is not on `PATH`,
 point `command` at that environment's Python and use
-`"args": ["-m", "clipwright", "mcp"]`
+`"args": ["-m", "saor", "mcp"]`
 ([examples/mcp/claude-desktop-windows-venv.json](../examples/mcp/claude-desktop-windows-venv.json)).
 
-`clipwright mcp` options:
+`saor mcp` options:
 
 | option | default | meaning |
 |---|---|---|
 | `--url URL` | `http://127.0.0.1:8760/mcp` | the HTTP endpoint to forward to |
-| `--no-autostart` | off | do not start `clipwright serve`; print how to start it and exit 1 |
+| `--no-autostart` | off | do not start `saor serve`; print how to start it and exit 1 |
 
 The auto-started server runs without opening a browser tab; open
 `http://127.0.0.1:8760/` yourself to watch. It uses the default workspace
-(`$CLIPWRIGHT_HOME`, else `~/Clipwright`); to use another one, set
-`CLIPWRIGHT_HOME` to an **absolute** path in the client's server config
-(`"env": {"CLIPWRIGHT_HOME": "D:/Videos/Clipwright"}`) — a relative path would
+(`$SAOR_HOME`, else `~/SaorStudios`); to use another one, set
+`SAOR_HOME` to an **absolute** path in the client's server config
+(`"env": {"SAOR_HOME": "D:/Videos/SaorStudios"}`) — a relative path would
 be resolved against whatever folder the client starts the proxy in. Its log is
-`<temp dir>/clipwright-serve-<port>.log`. A cold start normally takes a few
+`<temp dir>/saor-serve-<port>.log`. A cold start normally takes a few
 seconds; the proxy waits up to 60 s on a busy machine. Depending on how the
 MCP client manages its child processes, the auto-started server may stop when
 the client closes; the next session starts it again.
@@ -115,7 +115,7 @@ the client closes; the next session starts it again.
   every POST with a single JSON response; there is no session id and no
   server-to-client stream (`GET` returns 405). Protocol versions from
   2024-11-05 to 2026-07-28 are accepted.
-- stdio: run `clipwright mcp` (or `python -m clipwright mcp`).
+- stdio: run `saor mcp` (or `python -m saor mcp`).
 
 ## The tools
 
@@ -187,7 +187,7 @@ Typical calls: `import_html {"html": …, "layers": "[data-layer]", "pixelRatio"
 → `batch` (a track and an `add_clip` with the returned `props` per layer, then
 `set_keyframe` / `set_transition`) → `render_frame`. For a background that
 moves by itself, `import_html` with `duration` returns a video instead. The
-agent needs Chrome, Edge or Chromium on the machine that runs Clipwright.
+agent needs Chrome, Edge or Chromium on the machine that runs Saor Studios.
 
 **Review**
 
@@ -198,27 +198,27 @@ while explaining → `render_frame` where a picture helps.
 
 ## Troubleshooting
 
-- **"No Clipwright server at http://127.0.0.1:8760"** — start it with
-  `clipwright serve`, or drop `--no-autostart` so `clipwright mcp` starts it.
-  If auto-start fails, read `<temp dir>/clipwright-serve-8760.log`.
-- **Port in use** — `clipwright mcp` reports when something other than
-  Clipwright answers on the port. Run the editor elsewhere
-  (`clipwright serve --port 8770`) and use that URL
-  (`http://127.0.0.1:8770/mcp`, or `clipwright mcp --url http://127.0.0.1:8770/mcp`).
-- **403 "Host ... is not allowed" / 421 "Invalid Host header"** — Clipwright
+- **"No Saor Studios server at http://127.0.0.1:8760"** — start it with
+  `saor serve`, or drop `--no-autostart` so `saor mcp` starts it.
+  If auto-start fails, read `<temp dir>/saor-serve-8760.log`.
+- **Port in use** — `saor mcp` reports when something other than
+  Saor Studios answers on the port. Run the editor elsewhere
+  (`saor serve --port 8770`) and use that URL
+  (`http://127.0.0.1:8770/mcp`, or `saor mcp --url http://127.0.0.1:8770/mcp`).
+- **403 "Host ... is not allowed" / 421 "Invalid Host header"** — Saor Studios
   only accepts requests addressed to `127.0.0.1`, `localhost` or `::1` (DNS
   rebinding protection), and rejects browser requests from other websites
   (`Origin`). To reach it under another name, set
-  `CLIPWRIGHT_ALLOWED_HOSTS=name1,name2` before `clipwright serve`.
+  `SAOR_ALLOWED_HOSTS=name1,name2` before `saor serve`.
 - **The agent's edits do not appear** — make sure the browser tab and the
   agent use the same server (port). Edits by an agent appear in the activity
   log with source `mcp`.
 - **Tool list looks outdated** — the list is generated per request; reconnect
-  the client (Claude Code: `/mcp`) after upgrading Clipwright.
+  the client (Claude Code: `/mcp`) after upgrading Saor Studios.
 - **`import_html`: "none was found" / "did not start in headless mode"** — it
   draws with the Chrome, Edge, Chromium or Brave installed on the machine that
-  runs `clipwright serve`. Install one, or set `CLIPWRIGHT_BROWSER` to the
-  browser's executable before starting Clipwright.
+  runs `saor serve`. Install one, or set `SAOR_BROWSER` to the
+  browser's executable before starting Saor Studios.
 - **`import_html` takes long** — a video is drawn at about 8 frames per second
   at 1080p, and the tool call returns only when it is done. If your client
   gives up on long tool calls, draw shorter pieces (`start`, `duration`) and
@@ -226,7 +226,7 @@ while explaining → `render_frame` where a picture helps.
 
 ## LAN mode (no authentication)
 
-`clipwright serve --host 0.0.0.0` (or `CLIPWRIGHT_ALLOWED_HOSTS=*`) lets other
+`saor serve --host 0.0.0.0` (or `SAOR_ALLOWED_HOSTS=*`) lets other
 machines reach the editor and its MCP endpoint, e.g. an agent on another
 computer at `http://<your-ip>:8760/mcp`. In this mode any Host name is
 accepted; browser requests are still refused unless they come from the editor's

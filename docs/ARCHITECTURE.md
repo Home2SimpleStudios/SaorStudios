@@ -1,6 +1,6 @@
-# Clipwright architecture
+# Saor Studios architecture
 
-How Clipwright is built, for contributors. Read sections 1, 2 and 6 first, then
+How Saor Studios is built, for contributors. Read sections 1, 2 and 6 first, then
 the sections for the part you are changing. Section 11 lists the files to touch
 for the common kinds of change.
 
@@ -26,7 +26,7 @@ Contents
 
 ## 1. Overview
 
-Clipwright is a browser-based video editor that an AI agent can fully control
+Saor Studios is a browser-based video editor that an AI agent can fully control
 over MCP. One local Python process owns the project. The browser GUI and MCP
 agents are both clients of the same command layer.
 
@@ -37,11 +37,11 @@ agents are both clients of the same command layer.
  │           timeline dialogs recording           │   └───┬──────────┬───┘
  │ core/ store.js (state + drafts)  clock.js      │       │ HTTP     │ stdio
  │       api.js (commands, WS)      timing.js     │       │          ▼
- └──────┬──────────────▲───────────────┬──────────┘       │   clipwright mcp
+ └──────┬──────────────▲───────────────┬──────────┘       │   saor mcp
         │POST          │WS push        │GET media,        │   (stdio proxy)
         │/api/command  │/ws            │fonts, frames     │          │
  ┌──────▼──────────────┴───────────────▼───────────────────▼──────────▼─────┐
- │ clipwright serve  (FastAPI + uvicorn, 127.0.0.1:8760)                    │
+ │ saor serve  (FastAPI + uvicorn, 127.0.0.1:8760)                    │
  │                                                                          │
  │  server/ routes_core  ws.Hub  security        mcp/  /mcp: one tool per   │
  │      │                  ▲                           registered command   │
@@ -77,22 +77,22 @@ Principles
 
 ## 2. Process model and security
 
-- `clipwright serve [--host 127.0.0.1] [--port 8760] [--workspace DIR] [--no-open]`
+- `saor serve [--host 127.0.0.1] [--port 8760] [--workspace DIR] [--no-open]`
   runs one uvicorn process serving:
-  - `/` the static front-end (`clipwright/web/`) with `Cache-Control: no-cache`
+  - `/` the static front-end (`saor/web/`) with `Cache-Control: no-cache`
     (there is no build step and file names never change, so browsers revalidate).
   - `/api/*` HTTP API, `/media/*` media, `/fonts/*` font files, `/ws` WebSocket,
     `/mcp` MCP (streamable HTTP).
-- `clipwright mcp [--url http://127.0.0.1:8760/mcp] [--no-autostart]` is a stdio
+- `saor mcp [--url http://127.0.0.1:8760/mcp] [--no-autostart]` is a stdio
   MCP server that forwards everything to the HTTP endpoint. It holds no state.
   If nothing answers at the URL and the host is a loopback name, it starts
-  `python -m clipwright serve --no-open --host … --port …` as a detached
-  background process (log: `<temp dir>/clipwright-serve-<port>.log`) and waits up
-  to 60 s for `/api/health`. If something other than Clipwright answers on the
+  `python -m saor serve --no-open --host … --port …` as a detached
+  background process (log: `<temp dir>/saor-serve-<port>.log`) and waits up
+  to 60 s for `/api/health`. If something other than Saor Studios answers on the
   port, it exits with an error. `--no-autostart` prints how to start the server
   and exits 1 instead.
 - One project is "current" at a time. All clients see the same project.
-- Workspace: `--workspace`, else `$CLIPWRIGHT_HOME`, else `~/Clipwright`, made
+- Workspace: `--workspace`, else `$SAOR_HOME`, else `~/SaorStudios`, made
   absolute at startup (layout in 9.1). On start the last project is reopened
   (from `settings.json`), otherwise an "Untitled" project is created. A last
   project that cannot be loaded (corrupt, or written by a newer version) is
@@ -100,7 +100,7 @@ Principles
 - On shutdown, running FFmpeg processes (proxy transcodes and exports) are
   killed and their partial output files removed.
 
-**Request hygiene** (`clipwright/server/security.py`, `LocalOnlyMiddleware`;
+**Request hygiene** (`saor/server/security.py`, `LocalOnlyMiddleware`;
 wraps every HTTP and WebSocket route, `/mcp` included):
 
 1. **Host.** The `Host` header's hostname must be in the allowed list (default
@@ -113,7 +113,7 @@ wraps every HTTP and WebSocket route, `/mcp` included):
    be an allowed name; `Origin: null` is refused. Browsers always send `Origin`
    there, so other websites cannot drive the editor. CLI and MCP clients send no
    `Origin` and pass.
-3. `$CLIPWRIGHT_ALLOWED_HOSTS` (comma-separated) adds names. `*` in that
+3. `$SAOR_ALLOWED_HOSTS` (comma-separated) adds names. `*` in that
    variable, or binding to `0.0.0.0` / `::`, relaxes **only** the Host check
    (LAN mode). The Origin check still applies.
 
@@ -131,7 +131,7 @@ LAN mode is for trusted networks only (see [MCP.md](MCP.md), "LAN mode").
 ## 3. Repository layout
 
 ```
-clipwright/
+saor/
   __init__.py  __main__.py  cli.py  config.py
   app.py                    composition root: Services, build_services()
   ffmpeg.py                 locate and run ffmpeg/ffprobe; FFmpegError; version()
@@ -177,7 +177,7 @@ tests/       conftest.py  test_*.py  fixtures/timing_cases.json  media_fixtures/
 Units: time in **seconds** (float); positions and sizes in **project pixels**,
 origin top-left, y down; angles in **degrees clockwise**; colours `#rrggbb` or
 `#rrggbbaa`. All keys are camelCase. The authoritative field list, defaults and
-ranges are in `clipwright/core/model.py` (`PROJECT_SETTINGS`, `FIELD_SCHEMAS`,
+ranges are in `saor/core/model.py` (`PROJECT_SETTINGS`, `FIELD_SCHEMAS`,
 `TEXT_FIELDS`, `SHAPE_FIELDS`, `TIMING_FIELDS`, `NULL_BASES`, factories). This
 section restates them.
 
@@ -371,9 +371,9 @@ null starts from the "when first set" defaults above, so `{"text":
 ## 5. Rendering spec (normative)
 
 Preview (Canvas 2D, `web/js/features/preview/`) and export / `render_frame`
-(FFmpeg + Pillow, `clipwright/render/`) MUST implement exactly this. Reference
-implementations: `clipwright/core/timing.py` and
-`clipwright/web/js/core/timing.js` (same functions, camelCase in JS), validated
+(FFmpeg + Pillow, `saor/render/`) MUST implement exactly this. Reference
+implementations: `saor/core/timing.py` and
+`saor/web/js/core/timing.js` (same functions, camelCase in JS), validated
 by `tests/fixtures/timing_cases.json` in `tests/test_timing.py` and
 `tests/js/timing.test.js`. Changing a formula means changing all three.
 
@@ -631,8 +631,8 @@ passes `mcp`).
 ### 6.2 Declaring a command
 
 ```python
-from clipwright.core.registry import command
-from clipwright.core.schema import obj, num, ident, boolean
+from saor.core.registry import command
+from saor.core.schema import obj, num, ident, boolean
 
 @command(
     "set_clip_speed", category="clips",
@@ -871,7 +871,7 @@ authoritative list is `GET /api/commands` (or the MCP tool list); each entry's
 Export job:
 ```json
 {"id": "job_3", "kind": "export", "status": "running", "progress": 0.42, "message": "frame 302/720",
- "createdAt": "…", "finishedAt": null, "format": "mp4", "outputPath": "C:/Users/me/Clipwright/exports/demo-20261117-234500.mp4",
+ "createdAt": "…", "finishedAt": null, "format": "mp4", "outputPath": "C:/Users/me/SaorStudios/exports/demo-20261117-234500.mp4",
  "downloadUrl": "/api/exports/job_3/download", "error": null}
 ```
 `status`: queued → running → done | failed | cancelled. Jobs live in memory only.
@@ -934,7 +934,7 @@ one decoding pass); tiles may differ by about one frame between them.
 `media/html_page.js`). There is no route for it: the command does the work.
 
 - *Browser.* The Chrome, Edge, Chromium or Brave already installed is started
-  headless with a throwaway profile (`$CLIPWRIGHT_BROWSER` names another
+  headless with a throwaway profile (`$SAOR_BROWSER` names another
   executable), driven over the DevTools protocol through one WebSocket, and
   stopped when the command ends, whatever happens. Nothing is downloaded.
   The process that is started is not always the browser (Edge on Windows
@@ -982,8 +982,8 @@ one decoding pass); tiles may differ by about one frame between them.
   state lives in the Store) with **JSON responses** (one POST → one JSON body,
   no SSE). `GET` answers 405.
 - Tools = `registry.catalogue()` 1:1, generated on every `tools/list`.
-- Resources: `clipwright://project` (full document), `clipwright://timeline`
-  (the `get_timeline` result), `clipwright://guide` (`mcp/guide.md`).
+- Resources: `saor://project` (full document), `saor://timeline`
+  (the `get_timeline` result), `saor://guide` (`mcp/guide.md`).
 - Client setup and the agent workflow: [MCP.md](MCP.md).
 
 ### 8.5 WebSocket `/ws`
@@ -1089,13 +1089,13 @@ Workspace layout:
 ```
 <workspace>/settings.json                    {"lastProjectId": "proj_…"}
 <workspace>/projects/<projectId>/project.json
-<workspace>/projects/<projectId>/media/       files Clipwright owns (uploads, recordings, downloads, copies)
+<workspace>/projects/<projectId>/media/       files Saor Studios owns (uploads, recordings, downloads, copies)
 <workspace>/projects/<projectId>/cache/       thumbnails, filmstrips, waveforms, proxies (deletable)
 <workspace>/exports/                          default export folder
 <workspace>/trash/                            transient: a deleted project's folder while it is removed
 ```
 
-### 9.2 Composition root — `clipwright/app.py`
+### 9.2 Composition root — `saor/app.py`
 
 ```python
 @dataclass
@@ -1127,7 +1127,7 @@ def mount(app, services):   # optional
     that is entered at startup and exited at shutdown (the MCP session manager)."""
 ```
 
-### 9.3 Server — `clipwright/server/`
+### 9.3 Server — `saor/server/`
 
 ```python
 server/app.py         create_app(config=None, services=None) -> FastAPI   # app.state.services
@@ -1145,7 +1145,7 @@ Threading rule: `Hub.publish`, `Store.*` and `Jobs.update` must be called on
 the event loop. Worker threads use `Jobs.update_threadsafe` (or
 `loop.call_soon_threadsafe`).
 
-### 9.4 FFmpeg — `clipwright/ffmpeg.py`
+### 9.4 FFmpeg — `saor/ffmpeg.py`
 
 ```python
 binary(name) -> str          # absolute path of "ffmpeg"/"ffprobe", or CommandError("unsupported", how to install)
@@ -1171,12 +1171,12 @@ helpers stay in `render/` (`filter_script_args` and `audio_channels` in
 `graph.py`). Callers turn `FFmpegError`
 into the `CommandError` that fits (bad input media vs. a rendering failure).
 Nothing runs at import time, so the app starts and the tests build services
-without FFmpeg installed. FFmpeg 7.1 is what Clipwright was tested with; the
+without FFmpeg installed. FFmpeg 7.1 is what Saor Studios was tested with; the
 missing-binary message asks for FFmpeg 6 or newer, and `render/graph.py`
 switches between `-/filter_complex` (FFmpeg 7+) and `-filter_complex_script`
 (older) by `version()`; versions before 7 have not been tested.
 
-### 9.5 Media — `clipwright/media/`
+### 9.5 Media — `saor/media/`
 
 ```python
 media/__init__.py   setup(services): services.media = MediaLibrary(services); import commands
@@ -1209,7 +1209,7 @@ block the event loop. Cache file names include the asset id and parameters.
 The browser is driven from the event loop (it is all awaits); starting and
 stopping it, and Pillow work on screenshots, run in worker threads.
 
-### 9.6 Render — `clipwright/render/`
+### 9.6 Render — `saor/render/`
 
 ```python
 render/__init__.py  setup(services): services.fonts = FontRegistry(); services.exporter = Exporter(services); import commands
@@ -1238,7 +1238,7 @@ Text and shape rasterisation and all per-frame values come from
 FFmpeg cannot take as expressions are sampled per output frame (5.7), so every
 output frame matches `resolve_visual` at that frame's time.
 
-### 9.7 MCP — `clipwright/mcp/`
+### 9.7 MCP — `saor/mcp/`
 
 ```python
 mcp/__init__.py   setup(services): nothing to attach
@@ -1246,8 +1246,8 @@ mcp/__init__.py   setup(services): nothing to attach
                       stateless=True, json_response=True, security_settings=…);
                       adds plain routes /mcp and /mcp/ (GET -> 405); returns manager.run()
 mcp/server.py     build_server(services) -> mcp.server.lowlevel.Server
-mcp/stdio.py      main(url, autostart=True) -> exit code    # `clipwright mcp`
-mcp/guide.md      the clipwright://guide resource
+mcp/stdio.py      main(url, autostart=True) -> exit code    # `saor mcp`
+mcp/guide.md      the saor://guide resource
 ```
 
 - `list_tools`: one Tool per catalogue entry: `name`, `title = summary`,
@@ -1273,7 +1273,7 @@ Plain ES modules served as-is: no TypeScript, no bundler, no build step.
 Third-party code (Preact, htm) is vendored under `web/vendor/` and resolved by
 the import map in `index.html` / `kit.html`.
 
-### 10.1 Core modules (`clipwright/web/js/core/`)
+### 10.1 Core modules (`saor/web/js/core/`)
 
 | module | exports |
 |---|---|
@@ -1416,7 +1416,7 @@ Zoom in/out by keyboard keeps the playhead in place:
 ### 10.7 Drag and drop from the library
 
 HTML5 drag and drop. On `dragstart` the source calls
-`dataTransfer.setData('application/x-clipwright', JSON.stringify(payload))`,
+`dataTransfer.setData('application/x-saor', JSON.stringify(payload))`,
 sets `effectAllowed = 'copy'` and `setLocal({ drag: payload })` (browsers hide
 `getData` during `dragover`, so targets read `state.drag`). On `dragend`:
 `setLocal({ drag: null })`.
@@ -1552,7 +1552,7 @@ the FFmpeg expression in `render/expr.py`; the table in 5.5; the library preset
 ### Add a font for text clips
 
 Drop the `.ttf`/`.otf`/`.woff2` files and the font's licence text into
-`clipwright/render/fonts/`. They are picked up automatically (family and style
+`saor/render/fonts/`. They are picked up automatically (family and style
 come from the font's name table), served at `/fonts/<file>`, loaded by the
 preview and used by the exporter. Update `render/fonts/README.md` and
 `THIRD_PARTY_NOTICES.md`. Only fonts whose licence allows redistribution
@@ -1582,7 +1582,7 @@ See "Updating a vendored item" in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICE
 ## 12. Running and testing
 
 ```
-.venv/Scripts/python.exe -m clipwright serve --port 8760 [--workspace DIR] [--no-open]   # Windows venv
+.venv/Scripts/python.exe -m saor serve --port 8760 [--workspace DIR] [--no-open]   # Windows venv
 python -m pytest -q
 node --test "tests/js/*.test.js"
 ```

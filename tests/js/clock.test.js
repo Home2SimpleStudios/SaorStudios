@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createClock } from '../../clipwright/web/js/core/clock.js';
+import { createClock } from '../../saor/web/js/core/clock.js';
 
 // A manual clock: wall time and animation frames advance only when the test says so.
 function harness(duration = 10) {

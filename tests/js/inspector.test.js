@@ -2,18 +2,18 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   FIELDS, applies, clampField, fromDisplay, getPath, limits, numberProps, patchAt, toDisplay,
-} from '../../clipwright/web/js/features/inspector/fields.js';
+} from '../../saor/web/js/features/inspector/fields.js';
 import {
   adjacentKeyframe, displayValue, frameTolerance, keyframeNavLabel, keyframeState, keyframeTimes,
   toggleKeyframeCommand,
-} from '../../clipwright/web/js/features/inspector/keyframes.js';
+} from '../../saor/web/js/features/inspector/keyframes.js';
 import {
   bulkTargets, bulkTransitionBatch, commonValue, frameScale, nullableGroupPatch, resetTransformCommands,
   sourceRange, speedDraft, transitionCommand, zoomParams,
-} from '../../clipwright/web/js/features/inspector/commands.js';
+} from '../../saor/web/js/features/inspector/commands.js';
 import {
   evenSize, fontFamilies, fontWeights, fpsOptions, joinColor, nearestWeight, resolutionKey, splitColor,
-} from '../../clipwright/web/js/features/inspector/values.js';
+} from '../../saor/web/js/features/inspector/values.js';
 
 const project = { width: 1920, height: 1080, fps: 30 };
 const textClip = (extra = {}) => ({

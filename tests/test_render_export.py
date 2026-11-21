@@ -11,12 +11,12 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-import clipwright.render
+import saor.render
 
-from clipwright.core import timing
-from clipwright.core.errors import CommandError
-from clipwright.render.graph import audio_channels, build_graph
-from clipwright.server.app import create_app
+from saor.core import timing
+from saor.core.errors import CommandError
+from saor.render.graph import audio_channels, build_graph
+from saor.server.app import create_app
 from conftest import BASE_URL
 from test_render_support import (add_asset, add_clip, add_track, assert_box, audio_samples, bright_bbox,  # noqa: F401
                                  media, needs_ffmpeg, new_project, png_image, probe, rms, rotated_bounds,
@@ -183,7 +183,7 @@ async def test_server_shutdown_cancels_running_export(store, media):
     while result["jobId"] not in exporter._procs and time.monotonic() < deadline:
         await asyncio.sleep(0.05)
     proc = exporter._procs[result["jobId"]]
-    async with clipwright.render.mount(FastAPI(), store.services):   # what the server enters and exits
+    async with saor.render.mount(FastAPI(), store.services):   # what the server enters and exits
         pass
     assert proc.poll() is not None                                    # FFmpeg was killed
     assert not exporter.threads[result["jobId"]].is_alive()
@@ -211,7 +211,7 @@ async def test_slow_export_10s_1080p_timing(store, media):
     add_clip(project, add_track(project), "video", asset, duration=10.0)
     add_clip(project, add_track(project), "video", asset, duration=10.0, scale=0.3, x=1500, y=250,
              transitionIn={"type": "slide-left", "duration": 1})
-    add_clip(project, add_track(project), "text", text={"content": "Clipwright", "fontSize": 120}, y=900,
+    add_clip(project, add_track(project), "text", text={"content": "Saor Studios", "fontSize": 120}, y=900,
              duration=10.0, transitionIn={"type": "fade", "duration": 1})
     started = time.perf_counter()
     path, _ = await export(store, project)

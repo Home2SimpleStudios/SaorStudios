@@ -14,13 +14,13 @@ from mcp.server.transport_security import TransportSecurityMiddleware
 from mcp.shared.exceptions import MCPError
 from starlette.requests import Request
 
-from clipwright.app import build_services
-from clipwright.config import load_config
-from clipwright.core.registry import REGISTRY, image_result
-from clipwright.core.schema import num, obj
-from clipwright.mcp import transport_security
-from clipwright.mcp.server import INSTRUCTIONS
-from clipwright.server.app import create_app
+from saor.app import build_services
+from saor.config import load_config
+from saor.core.registry import REGISTRY, image_result
+from saor.core.schema import num, obj
+from saor.mcp import transport_security
+from saor.mcp.server import INSTRUCTIONS
+from saor.server.app import create_app
 
 BASE_URL = "http://127.0.0.1:8760"
 INIT = {"jsonrpc": "2.0", "id": 1, "method": "initialize",
@@ -81,7 +81,7 @@ async def test_tool_list_matches_registry_catalogue(app, services):
 async def test_instructions_and_identity(app):
     async with connected(app) as client:
         assert client.instructions == INSTRUCTIONS
-        assert client.server_info.name == "clipwright"
+        assert client.server_info.name == "saor"
 
 
 @pytest.mark.parametrize("mode", ["legacy", "auto"])
@@ -178,20 +178,20 @@ async def test_image_result_becomes_image_content(image_command, app):
 async def test_resources(app, store):
     async with connected(app) as client:
         listed = {r.uri: r for r in (await client.list_resources()).resources}
-        assert set(listed) == {"clipwright://project", "clipwright://timeline", "clipwright://guide"}
+        assert set(listed) == {"saor://project", "saor://timeline", "saor://guide"}
 
-        project = json.loads((await client.read_resource("clipwright://project")).contents[0].text)
+        project = json.loads((await client.read_resource("saor://project")).contents[0].text)
         assert project["project"]["id"] == store.project["id"]
         assert project["revision"] == store.revision
 
-        guide = (await client.read_resource("clipwright://guide")).contents[0]
+        guide = (await client.read_resource("saor://guide")).contents[0]
         assert guide.mime_type == "text/markdown"
-        assert guide.text.startswith("# Clipwright agent guide")
+        assert guide.text.startswith("# Saor Studios agent guide")
 
 
 async def test_timeline_resource(app, store):
     async with connected(app) as client:
-        timeline = json.loads((await client.read_resource("clipwright://timeline")).contents[0].text)
+        timeline = json.loads((await client.read_resource("saor://timeline")).contents[0].text)
     assert timeline["project"]["id"] == store.project["id"]
     assert "tracks" in timeline
 
@@ -201,14 +201,14 @@ def test_example_configs_are_valid_json():
     assert examples
     for path in examples:
         config = json.loads(path.read_text(encoding="utf-8"))
-        assert "clipwright" in config["mcpServers"], path.name
+        assert "saor" in config["mcpServers"], path.name
 
 
 async def test_unknown_resource_is_protocol_error(app):
     async with connected(app) as client:
         with pytest.raises(MCPError) as info:
-            await client.read_resource("clipwright://nope")
-        assert "clipwright://guide" in info.value.message
+            await client.read_resource("saor://nope")
+        assert "saor://guide" in info.value.message
 
 
 # ------------------------------------------------------------------ transport
@@ -220,7 +220,7 @@ async def test_both_paths_answer_without_redirect(app, path):
         response = await http.post(path, json=INIT, headers=HEADERS)
         assert response.status_code == 200
         assert response.headers["content-type"].startswith("application/json")
-        assert response.json()["result"]["serverInfo"]["name"] == "clipwright"
+        assert response.json()["result"]["serverInfo"]["name"] == "saor"
         async with mcp_client(http, path=path) as client:
             assert (await client.call_tool("get_ui_state", {})).is_error is False
 
@@ -234,8 +234,8 @@ async def test_foreign_host_is_refused(app):
 
 
 async def test_extra_allowed_host_passes_both_checks(monkeypatch, tmp_path):
-    """CLIPWRIGHT_ALLOWED_HOSTS must reach the SDK's DNS-rebinding check too, on any port."""
-    monkeypatch.setenv("CLIPWRIGHT_ALLOWED_HOSTS", "studio.local")
+    """SAOR_ALLOWED_HOSTS must reach the SDK's DNS-rebinding check too, on any port."""
+    monkeypatch.setenv("SAOR_ALLOWED_HOSTS", "studio.local")
     config = load_config(workspace=tmp_path / "ws", port=8774, open_browser=False)
     app = create_app(config, build_services(config))
     async with running(app, base_url="http://studio.local:9999") as http, mcp_client(http) as client:
@@ -276,7 +276,7 @@ async def test_get_is_405_not_an_idle_stream(app):
 
 
 async def test_lan_mode_accepts_any_host_but_not_foreign_origins(monkeypatch, tmp_path):
-    monkeypatch.setenv("CLIPWRIGHT_ALLOWED_HOSTS", "*")
+    monkeypatch.setenv("SAOR_ALLOWED_HOSTS", "*")
     config = load_config(workspace=tmp_path / "ws", open_browser=False)
     app = create_app(config, build_services(config))
     async with running(app, base_url="http://192.168.1.20:8760") as http:

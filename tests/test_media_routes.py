@@ -10,11 +10,11 @@ import httpx
 import pytest
 from PIL import Image, ImageStat
 
-from clipwright.app import build_services
-from clipwright.config import load_config
-from clipwright.media import frames
-from clipwright.media.probe import probe
-from clipwright.server.app import create_app
+from saor.app import build_services
+from saor.config import load_config
+from saor.media import frames
+from saor.media.probe import probe
+from saor.server.app import create_app
 from conftest import BASE_URL
 from media_fixtures.samples import have_ffmpeg, samples
 

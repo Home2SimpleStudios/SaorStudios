@@ -5,11 +5,11 @@ import assert from 'node:assert/strict';
 import {
   boxStyle, buildLayers, clientToProject, editableProps, handleReach, hitTest, rotateBy,
   scaleFromHandle, snapAngle, snapMove, toLocal,
-} from '../../clipwright/web/js/features/preview/geometry.js';
-import { DRIFT, SEEK_EPS, clipGains, nearbyMediaClips, syncAction } from '../../clipwright/web/js/features/preview/mediaSync.js';
-import { cssFont, measureTextClip, resolveFont } from '../../clipwright/web/js/features/preview/textLayout.js';
-import { accepts, dropCommand } from '../../clipwright/web/js/features/preview/drop.js';
-import { effectsFilter } from '../../clipwright/web/js/features/preview/compositor.js';
+} from '../../saor/web/js/features/preview/geometry.js';
+import { DRIFT, SEEK_EPS, clipGains, nearbyMediaClips, syncAction } from '../../saor/web/js/features/preview/mediaSync.js';
+import { cssFont, measureTextClip, resolveFont } from '../../saor/web/js/features/preview/textLayout.js';
+import { accepts, dropCommand } from '../../saor/web/js/features/preview/drop.js';
+import { effectsFilter } from '../../saor/web/js/features/preview/compositor.js';
 
 const close = (a, b, tol = 1e-9) => assert.ok(Math.abs(a - b) <= tol, `${a} != ${b}`);
 const W = 1920, H = 1080;

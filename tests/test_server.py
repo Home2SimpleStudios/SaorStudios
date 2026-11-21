@@ -7,10 +7,10 @@ import pytest
 from starlette.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from clipwright.app import build_services
-from clipwright.config import load_config
-from clipwright.server.app import create_app
-from clipwright.server.ws import Hub
+from saor.app import build_services
+from saor.config import load_config
+from saor.server.app import create_app
+from saor.server.ws import Hub
 from conftest import BASE_URL
 
 

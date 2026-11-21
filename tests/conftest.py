@@ -2,8 +2,8 @@ import copy
 
 import pytest
 
-from clipwright.app import build_services
-from clipwright.config import load_config
+from saor.app import build_services
+from saor.config import load_config
 
 BASE_URL = "http://127.0.0.1:8760"
 
@@ -63,7 +63,7 @@ def unstamped(project):
 
 async def expect_error(store, code, name, params, fragment=None):
     """Run a command that must fail with `code` (and leave the project untouched)."""
-    from clipwright.core.errors import CommandError
+    from saor.core.errors import CommandError
     before, revision = store.project, store.revision
     with pytest.raises(CommandError) as info:
         await store.execute(name, params)

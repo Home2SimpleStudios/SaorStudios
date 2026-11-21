@@ -3,7 +3,7 @@ requires = ["hatchling>=1.27"]  # 1.27 added `license-files` (PEP 639)
 build-backend = "hatchling.build"
 
 [project]
-name = "clipwright"
+name = "saor"
 version = "0.1.0"
 description = "Open-source, browser-based video editor that AI agents can fully control over MCP."
 readme = "README.md"
@@ -11,8 +11,8 @@ license = { text = "MIT" }
 license-files = [
     "LICENSE",
     "THIRD_PARTY_NOTICES.md",
-    "clipwright/render/fonts/*.txt",
-    "clipwright/web/vendor/*/LICENSE",
+    "saor/render/fonts/*.txt",
+    "saor/web/vendor/*/LICENSE",
 ]
 keywords = ["video editor", "video editing", "mcp", "model context protocol", "ai agent", "ffmpeg", "screen recording"]
 classifiers = [
@@ -44,10 +44,10 @@ dependencies = [
 dev = ["pytest>=8", "pytest-asyncio>=0.24"]
 
 [project.scripts]
-clipwright = "clipwright.cli:main"
+saor = "saor.cli:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["clipwright"]
+packages = ["saor"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

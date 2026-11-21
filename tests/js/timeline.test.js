@@ -2,14 +2,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   clampPps, fitPps, ppsToSlider, roundToFrame, rulerLabel, sliderToPps, snapToFrame, tickSpacing, ticks, zoomScroll,
-} from '../../clipwright/web/js/features/timeline/geometry.js';
-import { nearest, snapDelta, snapPoints, snapTime } from '../../clipwright/web/js/features/timeline/snapping.js';
+} from '../../saor/web/js/features/timeline/geometry.js';
+import { nearest, snapDelta, snapPoints, snapTime } from '../../saor/web/js/features/timeline/snapping.js';
 import {
   clampTrim, nearestValidShift, placeNew, resolveMove, trimBounds, trimPatch,
-} from '../../clipwright/web/js/features/timeline/placement.js';
-import { clickSelection, clipsInRect, displayTracks, rowAt, trackKind } from '../../clipwright/web/js/features/timeline/layout.js';
-import { spriteCount, spriteIndex, tileCount, visibleTiles } from '../../clipwright/web/js/features/timeline/filmstrip.js';
-import { resamplePeaks, wavePath } from '../../clipwright/web/js/features/timeline/waveform.js';
+} from '../../saor/web/js/features/timeline/placement.js';
+import { clickSelection, clipsInRect, displayTracks, rowAt, trackKind } from '../../saor/web/js/features/timeline/layout.js';
+import { spriteCount, spriteIndex, tileCount, visibleTiles } from '../../saor/web/js/features/timeline/filmstrip.js';
+import { resamplePeaks, wavePath } from '../../saor/web/js/features/timeline/waveform.js';
 
 const close = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} ≈ ${b}`);
 const clip = (id, start, duration, extra = {}) => ({ id, type: 'text', start, duration, ...extra });

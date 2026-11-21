@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 32">
+  <!-- Saor Studios lockup for dark backgrounds: mark + wordmark (set in Inter, via font fallback).
+       The strokes under "Saor" spell SAOR in Ogham, the oldest Irish script, left to right:
+       S four strokes below the line, A one and O two across it, R five slanted across it. -->
+  <rect width="32" height="32" rx="8" fill="#ff8a3d"/>
+  <path d="M22 9.5H13.25a3.25 3.25 0 0 0 0 6.5h5.5a3.25 3.25 0 0 1 0 6.5H10" fill="none" stroke="#1d1105" stroke-width="4" stroke-linecap="round"/>
+  <text x="42" y="18.5" font-family="Inter, system-ui, sans-serif" font-size="19" letter-spacing="-0.3" fill="#e9ebf0"><tspan font-weight="700" textLength="41">Saor</tspan><tspan font-weight="400" fill="#a6acb9"> Studios</tspan></text>
+  <g fill="none" stroke="#ff8a3d" stroke-width="1.1" stroke-linecap="round">
+    <path d="M42.5 25.2H84.1"/>
+    <path d="M45.1 25.2v5.2M47.7 25.2v5.2M50.3 25.2v5.2M52.9 25.2v5.2"/>
+    <path d="M58.1 23.12v4.16M63.3 23.12v4.16M65.9 23.12v4.16"/>
+    <path d="M69.28 29.62l3.64-8.84M71.88 29.62l3.64-8.84M74.48 29.62l3.64-8.84M77.08 29.62l3.64-8.84M79.68 29.62l3.64-8.84"/>
+  </g>
+</svg>

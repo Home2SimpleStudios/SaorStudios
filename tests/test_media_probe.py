@@ -3,9 +3,9 @@
 import pytest
 from PIL import Image
 
-from clipwright.core.errors import CommandError
-from clipwright.media import files, transcode
-from clipwright.media.probe import describe, has_alpha, probe
+from saor.core.errors import CommandError
+from saor.media import files, transcode
+from saor.media.probe import describe, has_alpha, probe
 from media_fixtures.samples import have_ffmpeg, samples
 
 needs_ffmpeg = pytest.mark.skipif(not have_ffmpeg(), reason="ffmpeg/ffprobe not on PATH")

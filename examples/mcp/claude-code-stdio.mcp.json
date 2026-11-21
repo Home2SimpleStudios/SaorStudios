@@ -1,7 +1,7 @@
 {
   "mcpServers": {
-    "clipwright": {
-      "command": "clipwright",
+    "saor": {
+      "command": "saor",
       "args": ["mcp"]
     }
   }

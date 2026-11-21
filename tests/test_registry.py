@@ -3,10 +3,10 @@ import json
 
 import pytest
 
-from clipwright.core import commands  # noqa: F401  (registers core commands)
-from clipwright.core.errors import CommandError
-from clipwright.core.registry import REGISTRY, Registry, image_result
-from clipwright.core.schema import array, integer, num, obj, string
+from saor.core import commands  # noqa: F401  (registers core commands)
+from saor.core.errors import CommandError
+from saor.core.registry import REGISTRY, Registry, image_result
+from saor.core.schema import array, integer, num, obj, string
 
 
 def make_registry():

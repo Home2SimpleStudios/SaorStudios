@@ -1,6 +1,6 @@
 import pytest
 
-from clipwright.core.timing import resolve_visual
+from saor.core.timing import resolve_visual
 from conftest import clip_of, expect_error, put_asset, undo_restores
 
 

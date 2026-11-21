@@ -1,6 +1,6 @@
 import pytest
 
-from clipwright.core.model import validate_project
+from saor.core.model import validate_project
 from conftest import clip_of, expect_error, put_asset, track_of, undo_restores
 
 
