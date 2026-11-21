@@ -4,13 +4,13 @@ import time
 
 import pytest
 
-from clipwright import ffmpeg
-from clipwright.core import timing
-from clipwright.core.errors import CommandError
-from clipwright.media.probe import probe as probe_media
-from clipwright.render.fonts import FontRegistry
-from clipwright.render.frame import render_frame
-from clipwright.render.text import layout
+from saor import ffmpeg
+from saor.core import timing
+from saor.core.errors import CommandError
+from saor.media.probe import probe as probe_media
+from saor.render.fonts import FontRegistry
+from saor.render.frame import render_frame
+from saor.render.text import layout
 from test_render_support import (add_asset, add_clip, add_track, assert_box, assert_colour, bbox_of, bright_bbox,
                                  expected_box, ff, frame_index_of, image_asset, media, needs_ffmpeg,  # noqa: F401
                                  new_project, png_image, rotated_bounds, shape_clip)
@@ -260,7 +260,7 @@ def test_slow_render_frame_timing_1080p(media):
     add_clip(project, add_track(project), "video", asset, trimStart=2.0, duration=10.0)
     add_clip(project, add_track(project), "video", asset, scale=0.3, x=1500, y=250, rotation=5,
              keyframes={"x": [{"time": 0, "value": 1500, "easing": "easeInOut"}, {"time": 4, "value": 400, "easing": "linear"}]})
-    add_clip(project, add_track(project), "text", text={"content": "Clipwright demo", "fontSize": 120,
+    add_clip(project, add_track(project), "text", text={"content": "Saor Studios demo", "fontSize": 120,
                                                         "background": {"color": "#000000b3", "padding": 24, "radius": 12}},
              y=900, transitionIn={"type": "fade", "duration": 1})
     shape_clip(project, add_track(project), 400, 120, fill=None, stroke="#f5a524", x=960, y=540)

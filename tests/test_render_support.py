@@ -15,7 +15,7 @@ import subprocess
 import pytest
 from PIL import Image, ImageChops
 
-from clipwright.core import model, timing
+from saor.core import model, timing
 
 FFMPEG = shutil.which("ffmpeg")
 FFPROBE = shutil.which("ffprobe")

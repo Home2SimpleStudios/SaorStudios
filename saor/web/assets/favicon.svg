@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Saor Studios mark: an "S" drawn as one ribbon running through three timeline rows. -->
+  <rect width="32" height="32" rx="8" fill="#ff8a3d"/>
+  <path d="M22 9.5H13.25a3.25 3.25 0 0 0 0 6.5h5.5a3.25 3.25 0 0 1 0 6.5H10" fill="none" stroke="#1d1105" stroke-width="4" stroke-linecap="round"/>
+</svg>

@@ -4,11 +4,11 @@ import assert from 'node:assert/strict';
 import {
   assetMeta, bucketPeaks, filterAssets, proxyJob, transitionCommands, usageCounts, TEXT_PRESETS, SHAPE_PRESETS,
   TRANSITION_PRESETS,
-} from '../../clipwright/web/js/features/library/presets.js';
+} from '../../saor/web/js/features/library/presets.js';
 import {
   defaultExportForm, exportParams, fpsOptions, outputHeight, resolutionOptions,
-} from '../../clipwright/web/js/features/dialogs/options.js';
-import { pipProps, recordingCommands } from '../../clipwright/web/js/features/recording/layout.js';
+} from '../../saor/web/js/features/dialogs/options.js';
+import { pipProps, recordingCommands } from '../../saor/web/js/features/recording/layout.js';
 
 const project = { width: 1920, height: 1080, fps: 30, tracks: [] };
 

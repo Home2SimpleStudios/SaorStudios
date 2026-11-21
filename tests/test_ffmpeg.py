@@ -6,7 +6,7 @@ import time
 
 import pytest
 
-from clipwright import ffmpeg
+from saor import ffmpeg
 
 # A stand-in for the launcher Chocolatey and Scoop put on PATH: it starts the real
 # program as a child and waits. The child shares stdout, so the pipe stays open while it lives.

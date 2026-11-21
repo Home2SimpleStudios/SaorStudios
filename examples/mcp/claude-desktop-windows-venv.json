@@ -1,8 +1,8 @@
 {
   "mcpServers": {
-    "clipwright": {
-      "command": "C:/path/to/clipwright/.venv/Scripts/python.exe",
-      "args": ["-m", "clipwright", "mcp"]
+    "saor": {
+      "command": "C:/path/to/saor/.venv/Scripts/python.exe",
+      "args": ["-m", "saor", "mcp"]
     }
   }
 }

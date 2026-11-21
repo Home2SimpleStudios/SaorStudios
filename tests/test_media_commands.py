@@ -8,11 +8,11 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-import clipwright.media
-from clipwright import ffmpeg
-from clipwright.core.errors import CommandError
-from clipwright.media import files, transcode
-from clipwright.media.probe import probe
+import saor.media
+from saor import ffmpeg
+from saor.core.errors import CommandError
+from saor.media import files, transcode
+from saor.media.probe import probe
 from media_fixtures.samples import have_ffmpeg, samples
 
 pytestmark = pytest.mark.skipif(not have_ffmpeg(), reason="ffmpeg/ffprobe not on PATH")
@@ -195,7 +195,7 @@ async def test_shutdown_kills_running_proxy_and_removes_partial_file(store, serv
     out = services.media.proxy_path(store.project["id"], asset)
     while not transcode.partial_path(out).exists():
         await asyncio.sleep(0.02)
-    async with clipwright.media.mount(FastAPI(), services):   # what the server enters and exits
+    async with saor.media.mount(FastAPI(), services):   # what the server enters and exits
         pass
     assert procs[0].poll() is not None
     assert not out.exists() and not transcode.partial_path(out).exists()

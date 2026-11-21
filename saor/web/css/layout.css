@@ -1,0 +1,130 @@
+/* Saor Studios shell layout: the app grid, panels and splitters.
+   Panel sizes come from --library-w / --inspector-w / --timeline-h, which the
+   splitters override inline on .app. */
+
+.app {
+  height: 100vh;
+  height: 100dvh;
+  display: grid;
+  grid-template-columns:
+    var(--library-w) var(--splitter-size) minmax(360px, 1fr) var(--splitter-size) var(--inspector-w);
+  grid-template-rows:
+    var(--topbar-h) minmax(180px, 1fr) var(--splitter-size) var(--timeline-h);
+  grid-template-areas:
+    "topbar  topbar  topbar  topbar  topbar"
+    "library split-l preview split-r inspector"
+    "split-b split-b split-b split-b split-b"
+    "timeline timeline timeline timeline timeline";
+  padding: 0 var(--splitter-size) var(--splitter-size);
+  background: var(--bg);
+}
+.app > .topbar     { grid-area: topbar; }
+.app > .library    { grid-area: library; }
+.app > .preview    { grid-area: preview; }
+.app > .inspector  { grid-area: inspector; }
+.app > .timeline   { grid-area: timeline; }
+.app > .splitter--library   { grid-area: split-l; }
+.app > .splitter--inspector { grid-area: split-r; }
+.app > .splitter--timeline  { grid-area: split-b; }
+
+/* Narrower windows: tighter side panels by default */
+@media (max-width: 1280px) {
+  :root { --library-w: 264px; --inspector-w: 276px; --track-header-w: 188px; }
+}
+
+/* ---- Panel ---- */
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--surface-1);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.panel-header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--panel-header-h);
+  padding: 0 var(--space-2) 0 var(--space-3);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.panel-title {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.panel-subtitle {
+  font-size: var(--font-size-sm);
+  color: var(--text-subtle);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.panel-header-actions { margin-left: auto; display: flex; align-items: center; gap: var(--space-0-5); }
+.panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* ---- Splitter ---- */
+.splitter {
+  position: relative;
+  touch-action: none;
+  user-select: none;
+  z-index: 1;
+}
+.splitter--vertical { cursor: col-resize; }
+.splitter--horizontal { cursor: row-resize; }
+.splitter::after {
+  content: "";
+  position: absolute;
+  border-radius: var(--radius-full);
+  background: transparent;
+  transition: background var(--duration) var(--ease);
+}
+.splitter--vertical::after { top: var(--space-6); bottom: var(--space-6); left: 50%; width: 2px; transform: translateX(-50%); }
+.splitter--horizontal::after { left: var(--space-6); right: var(--space-6); top: 50%; height: 2px; transform: translateY(-50%); }
+.splitter:hover::after { background: var(--border-strong); }
+.splitter.is-dragging::after,
+.splitter:focus-visible::after { background: var(--accent); }
+.splitter:focus-visible { outline: none; }
+body.is-resizing-col, body.is-resizing-col * { cursor: col-resize !important; user-select: none; }
+body.is-resizing-row, body.is-resizing-row * { cursor: row-resize !important; user-select: none; }
+
+/* ---- Panel that failed to load (app.js LazyPanel) ---- */
+.panel--failed { justify-content: center; }
+
+/* ---- Connection lost / connecting ---- */
+.connection-banner {
+  position: fixed;
+  top: calc(var(--topbar-h) + var(--space-2));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: var(--z-toast);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1-5) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--surface-3);
+  box-shadow: var(--shadow-2);
+  color: var(--text-muted);
+  font-size: var(--font-size-sm);
+}
+.connection-banner.is-lost { border-color: var(--warning); color: var(--text); }
+.connection-banner-spinner {
+  width: 12px;
+  height: 12px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: var(--radius-full);
+}

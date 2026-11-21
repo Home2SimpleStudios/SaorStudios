@@ -1,6 +1,6 @@
-# Contributing to Clipwright
+# Contributing to Saor Studios
 
-Thanks for helping. Clipwright aims to stay small, readable and easy to change. This page covers
+Thanks for helping. Saor Studios aims to stay small, readable and easy to change. This page covers
 setup, tests, the ground rules and what a good pull request looks like.
 
 ## Setup
@@ -9,17 +9,17 @@ You need Python 3.10+, FFmpeg + ffprobe on `PATH` (tested with 7.1), a Chromium-
 Node.js 22+ for the front-end tests.
 
 ```
-git clone <repository-url> clipwright
-cd clipwright
+git clone <repository-url> saor
+cd saor
 python -m venv .venv
 .venv\Scripts\activate          # Windows
 # source .venv/bin/activate     # macOS / Linux
 pip install -e ".[dev]"
-clipwright serve --workspace .clipwright --no-open    # a throwaway workspace; .clipwright/ is git-ignored
+saor serve --workspace .saor --no-open    # a throwaway workspace; .saor/ is git-ignored
 ```
 
-Open http://127.0.0.1:8760. There is no build step: edit files under `clipwright/web/` and reload
-the page; restart `clipwright serve` after Python changes.
+Open http://127.0.0.1:8760. There is no build step: edit files under `saor/web/` and reload
+the page; restart `saor serve` after Python changes.
 
 ## Tests
 
@@ -41,8 +41,8 @@ on Linux, Windows and macOS.
    `api.command(...)`. Anything the GUI can do must be possible through a command, which makes it
    an MCP tool automatically.
 4. **Preview and export follow the rendering spec.** Section 5 of
-   [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) is normative. `clipwright/core/timing.py`,
-   `clipwright/web/js/core/timing.js` and `tests/fixtures/timing_cases.json` change together, in
+   [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) is normative. `saor/core/timing.py`,
+   `saor/web/js/core/timing.js` and `tests/fixtures/timing_cases.json` change together, in
    the same pull request, and a rendering change comes with a test that measures the exported output.
 5. **Tokens-only styling.** Colours, sizes, radii and durations come from `css/tokens.css`; use
    the UI kit in `js/ui/`. Both themes must work. See [docs/DESIGN.md](docs/DESIGN.md).
@@ -71,6 +71,6 @@ ARCHITECTURE.md and the tool table in [docs/MCP.md](docs/MCP.md).
 
 ## Licence
 
-Clipwright is MIT-licensed. By contributing you agree that your contributions are licensed under
+Saor Studios is MIT-licensed. By contributing you agree that your contributions are licensed under
 the [MIT License](LICENSE). Only add third-party code, fonts or media whose licence allows
 redistribution, and record them in `THIRD_PARTY_NOTICES.md`.

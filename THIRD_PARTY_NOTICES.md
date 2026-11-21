@@ -1,10 +1,10 @@
 # Third-party notices
 
-Clipwright is MIT-licensed (see `LICENSE`). It redistributes the third-party files listed below,
+Saor Studios is MIT-licensed (see `LICENSE`). It redistributes the third-party files listed below,
 unmodified. Each item's licence text ships next to its files, and the wheel also carries copies in
 its `.dist-info/licenses/` folder.
 
-## Front-end libraries and UI font (`clipwright/web/vendor/`)
+## Front-end libraries and UI font (`saor/web/vendor/`)
 
 Loaded by the browser through an import map (no build step).
 
@@ -15,15 +15,15 @@ Loaded by the browser through an import map (no build step).
 | Inter (variable font, weight axis, Latin + Latin Extended subsets), UI font | 4.x via @fontsource-variable/inter 5.3.0 | `vendor/inter-5.3.0/inter-latin-wght-normal.woff2`, `inter-latin-ext-wght-normal.woff2` | https://github.com/rsms/inter (packaged by https://fontsource.org, npm `@fontsource-variable/inter`) | SIL Open Font License 1.1 — `vendor/inter-5.3.0/LICENSE` |
 | Lucide icons (subset, path data) | lucide-static 1.74.0 | Inlined as path data in `js/ui/icons.js` (98 icons, renamed to editor vocabulary) | https://lucide.dev (npm `lucide-static`) | ISC (parts MIT, from Feather) — `vendor/lucide-1.74.0/LICENSE` |
 
-The Clipwright-specific icons at the end of `js/ui/icons.js`, the logo mark and the favicon
-(`clipwright/web/assets/`) are original work under the project's MIT licence.
+Our own icons at the end of `js/ui/icons.js`, the logo mark and the favicon
+(`saor/web/assets/`) are original work under the project's MIT licence.
 
-## Text-clip fonts (`clipwright/render/fonts/`)
+## Text-clip fonts (`saor/render/fonts/`)
 
 Used by the exporter (Pillow) and served to the browser preview at `/fonts/<file>`, so preview and
 export use identical font files. All are licensed under the SIL Open Font License 1.1; each
 family's licence text is in the same folder. Files are unmodified. Details:
-`clipwright/render/fonts/README.md`.
+`saor/render/fonts/README.md`.
 
 | Family | Files | Version | Source | Copyright | Licence file |
 |---|---|---|---|---|---|
@@ -35,7 +35,7 @@ family's licence text is in the same folder. Files are unmodified. Details:
 ## Python dependencies (not redistributed)
 
 Installed from PyPI by `pip` under their own licences; they are not included in this repository or
-in the Clipwright wheel. Licences below are as declared in the package metadata of the versions
+in the Saor Studios wheel. Licences below are as declared in the package metadata of the versions
 installed in the development environment (shown in brackets).
 
 | Package | Requirement | Licence |
@@ -53,17 +53,17 @@ extras) are likewise installed from PyPI under their own licences.
 
 ## FFmpeg (not redistributed)
 
-Clipwright runs the `ffmpeg` and `ffprobe` programs found on `PATH`; it does not include or link
+Saor Studios runs the `ffmpeg` and `ffprobe` programs found on `PATH`; it does not include or link
 FFmpeg. FFmpeg is licensed under the LGPL or GPL depending on how your build was configured.
 
 ## Web browser (not redistributed)
 
 `import_html` runs the Chrome, Edge, Chromium or Brave already installed on the machine, headless,
-to draw HTML. Clipwright does not include or download a browser.
+to draw HTML. Saor Studios does not include or download a browser.
 
 ## Updating a vendored item
 
 Fetch the package in a scratch directory outside the repo (`npm pack <name>@<version>` or
 `npm install`), copy only the files listed above into a new versioned folder under
-`clipwright/web/vendor/`, copy its licence file, update the import map in `index.html`
+`saor/web/vendor/`, copy its licence file, update the import map in `index.html`
 and `kit.html`, and update this file. Never edit vendored files.

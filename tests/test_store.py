@@ -3,12 +3,12 @@ import json
 
 import pytest
 
-from clipwright.core.errors import CommandError
-from clipwright.core.jobs import Jobs
-from clipwright.core.model import validate_project
-from clipwright.core.registry import REGISTRY
-from clipwright.core.store import Store
-from clipwright.core.workspace import Workspace
+from saor.core.errors import CommandError
+from saor.core.jobs import Jobs
+from saor.core.model import validate_project
+from saor.core.registry import REGISTRY
+from saor.core.store import Store
+from saor.core.workspace import Workspace
 from conftest import put_asset
 
 
@@ -286,8 +286,8 @@ async def test_browser_reports_are_mirrored_silently(store):
 
 
 async def test_prepare_runs_outside_the_lock_and_feeds_the_handler(tmp_path):
-    from clipwright.core.registry import Registry
-    from clipwright.core.schema import obj, string
+    from saor.core.registry import Registry
+    from saor.core.schema import obj, string
 
     reg = Registry()
     seen = {}
@@ -393,7 +393,7 @@ async def test_delete_project_is_atomic_when_the_folder_is_busy(store, monkeypat
     def busy(src, dst):
         raise PermissionError(32, "The process cannot access the file because it is being used")
 
-    monkeypatch.setattr("clipwright.core.workspace.os.replace", busy)
+    monkeypatch.setattr("saor.core.workspace.os.replace", busy)
     with pytest.raises(CommandError) as info:
         await store.execute("delete_project", {"projectId": doomed})
     assert info.value.code == "invalid_state" and "in use" in info.value.message

@@ -1,9 +1,9 @@
 // Shell logic: key matching, agent presence, split/zoom helpers used by the keymap.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { COMBOS, comboKeys, isTypingTarget, matchCombo, parseCombo, shortcutLabel } from '../../clipwright/web/js/core/keys.js';
-import { actorOf, agentPresence, actingRemainingMs, nextPresenceChangeMs, relativeTime } from '../../clipwright/web/js/core/activity.js';
-import { splitTargets, zoomAround, zoomToFit } from '../../clipwright/web/js/core/edits.js';
+import { COMBOS, comboKeys, isTypingTarget, matchCombo, parseCombo, shortcutLabel } from '../../saor/web/js/core/keys.js';
+import { actorOf, agentPresence, actingRemainingMs, nextPresenceChangeMs, relativeTime } from '../../saor/web/js/core/activity.js';
+import { splitTargets, zoomAround, zoomToFit } from '../../saor/web/js/core/edits.js';
 
 const key = (k, mods = {}) => ({ key: k, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, ...mods });
 

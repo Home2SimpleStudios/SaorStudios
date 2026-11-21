@@ -11,7 +11,7 @@ build/
 node_modules/
 
 # Local data and scratch
-.clipwright/
+.saor/
 .dev-workspaces/
 *.log
 

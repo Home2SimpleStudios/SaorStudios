@@ -1,6 +1,6 @@
-# Clipwright
+# Saor Studios
 
-Clipwright is an open-source (MIT) video editor that runs in your browser and
+Saor Studios is an open-source (MIT) video editor that runs in your browser and
 that an AI agent can fully control over the [Model Context
 Protocol](https://modelcontextprotocol.io). It is aimed at the kind of editing
 people do in Camtasia: screen recordings, titles, callouts, zoom-and-pan,
@@ -9,6 +9,9 @@ agent use **one command layer**. Every click in the editor is a named command,
 and every command is also an MCP tool, so an agent can do everything the GUI
 can — and you watch its edits appear live in the editor while it works, with
 undo for every step.
+
+*Saor* (say "seer") is Irish for a craftsman or wright, and also for "free".
+The package and the command are just `saor`.
 
 It is a small local Python server (FastAPI + FFmpeg + Pillow) and a plain
 JavaScript front-end with no build step. There is no TypeScript anywhere.
@@ -59,7 +62,7 @@ JavaScript front-end with no build step. There is no TypeScript anywhere.
   and read-only/destructive hints.
 - `render_frame` returns the composited frame as an image, so a multimodal agent can look at its work.
 - Every agent command appears in the editor's Activity feed; the top bar shows when an agent is editing.
-- Streamable HTTP endpoint at `/mcp`, plus a stdio proxy (`clipwright mcp`) for clients that only launch stdio servers.
+- Streamable HTTP endpoint at `/mcp`, plus a stdio proxy (`saor mcp`) for clients that only launch stdio servers.
 
 **Interface**
 - Dark theme by default, and a designed light theme; switch in the top bar.
@@ -75,29 +78,29 @@ JavaScript front-end with no build step. There is no TypeScript anywhere.
   `libopus` (full FFmpeg builds include them).
 - **A Chromium-based browser** (Chrome, Edge). Other browsers have not been tested. `import_html`
   runs the same browser headless; it looks in the usual install locations, and the
-  `CLIPWRIGHT_BROWSER` environment variable names another executable.
+  `SAOR_BROWSER` environment variable names another executable.
 - Node.js 22+ only if you want to run the front-end unit tests.
 
 ## Install and run
 
 ```
-git clone <repository-url> clipwright
-cd clipwright
+git clone <repository-url> saor
+cd saor
 python -m venv .venv
 .venv\Scripts\activate          # Windows
 # source .venv/bin/activate     # macOS / Linux
 pip install .
-clipwright serve
+saor serve
 ```
 
-`clipwright serve` starts the server and opens the editor at **http://127.0.0.1:8760**.
-`python -m clipwright serve` works too.
+`saor serve` starts the server and opens the editor at **http://127.0.0.1:8760**.
+`python -m saor serve` works too.
 
 | option | default | meaning |
 |---|---|---|
 | `--host HOST` | `127.0.0.1` | bind address (see [Security](#security)) |
 | `--port PORT` | `8760` | port |
-| `--workspace DIR` | `$CLIPWRIGHT_HOME`, else `~/Clipwright` | where projects, media copies, caches and exports live |
+| `--workspace DIR` | `$SAOR_HOME`, else `~/SaorStudios` | where projects, media copies, caches and exports live |
 | `--no-open` | off | do not open a browser tab |
 
 The workspace holds `projects/<id>/project.json` (the project, autosaved after every edit),
@@ -113,20 +116,20 @@ pip install -e ".[dev]"
 
 ## Connect an AI agent
 
-Start the editor (`clipwright serve`), then point your MCP client at it.
+Start the editor (`saor serve`), then point your MCP client at it.
 
 Claude Code, over HTTP:
 
 ```
-claude mcp add --transport http clipwright http://127.0.0.1:8760/mcp
+claude mcp add --transport http saor http://127.0.0.1:8760/mcp
 ```
 
 Any client that launches stdio servers (for example Claude Desktop) uses the command
-`clipwright mcp`. It forwards to the HTTP endpoint and, if the editor is not running, starts it in
+`saor mcp`. It forwards to the HTTP endpoint and, if the editor is not running, starts it in
 the background:
 
 ```json
-{ "mcpServers": { "clipwright": { "command": "clipwright", "args": ["mcp"] } } }
+{ "mcpServers": { "saor": { "command": "saor", "args": ["mcp"] } } }
 ```
 
 Then ask for an edit, e.g. *"Import C:/Videos/demo.mp4, cut the first 3 seconds, zoom in 2× on the
@@ -185,10 +188,10 @@ Main keyboard shortcuts (Mod = Ctrl, or Cmd on macOS; press `?` in the editor fo
 
 ```
  Browser GUI (Preact + htm, no build)            AI agent (MCP client)
-        │ POST /api/command   ▲ WebSocket push         │ /mcp (HTTP)  or  clipwright mcp (stdio)
+        │ POST /api/command   ▲ WebSocket push         │ /mcp (HTTP)  or  saor mcp (stdio)
         ▼                     │                        ▼
  ┌──────────────────────────────────────────────────────────────┐
- │ clipwright serve: Store.execute(name, params)                │
+ │ saor serve: Store.execute(name, params)                │
  │   registry of commands (JSON Schema) ─ also the MCP tool list │
  │   undo history · autosave · activity log · background jobs    │
  │   media (ffprobe, proxies) · render (FFmpeg filter graph)     │
@@ -212,7 +215,7 @@ catalogue, HTTP/WebSocket contract), [docs/DESIGN.md](docs/DESIGN.md) (UI tokens
 ## Project layout
 
 ```
-clipwright/
+saor/
   cli.py, config.py, app.py   command line, configuration, service wiring
   ffmpeg.py                   the one place that runs ffmpeg / ffprobe
   core/                       project model, commands, undo, workspace, normative timing maths (pure Python)
@@ -234,10 +237,10 @@ python -m pytest -q                   # Python tests; FFmpeg tests are skipped i
 node --test "tests/js/*.test.js"      # front-end unit tests (Node 22+, no npm install)
 ```
 
-There is no build step: edit a file under `clipwright/web/` and reload the browser.
+There is no build step: edit a file under `saor/web/` and reload the browser.
 
 **Adding a command** is one decorated function: declare it with `@command(...)` in the right
-module under `clipwright/core/commands/` (or `media/commands.py`, `render/commands.py`) with a
+module under `saor/core/commands/` (or `media/commands.py`, `render/commands.py`) with a
 JSON Schema for its params and a description written for an agent. It is then available at
 `POST /api/command`, listed at `GET /api/commands`, and exposed as an MCP tool automatically — no
 MCP code to write. The GUI calls it with `api.command(name, params)`. See
@@ -247,9 +250,9 @@ commands, clip properties, transitions, fonts and UI sections, and
 
 ## Status and known limitations
 
-- **Version 0.1.0.** Built and tested on Windows 11 with FFmpeg 7.1 and a Chromium-based browser.
-  macOS, Linux, Firefox and Safari are untested. The CI workflow in `.github/workflows/ci.yml`
-  has not run yet.
+- **Version 0.1.0.** Built and used on Windows 11 with FFmpeg 7.1 and a Chromium-based browser.
+  The automated tests also pass in CI on Linux and macOS (`.github/workflows/ci.yml`), but nobody
+  has used the editor by hand there. Firefox and Safari are untested.
 - **What is tested.** Automated tests measure the exported video and audio (geometry, animation,
   effects, audio levels, fades and speed) and unit-test the front-end logic. The browser preview
   was compared with the server render: boxes match within 1 px; glyph anti-aliasing differs
@@ -262,7 +265,8 @@ commands, clip properties, transitions, fonts and UI sections, and
   frame-exact.
 - **Scope.** Transitions are per-clip in/out effects (a cross-dissolve is two clips on two tracks).
   There are no captions or transcription, no cursor effects and no nested timelines.
-- **HTML graphics.** `import_html` has been run with Chrome and Edge on Windows only. A page's timers,
+- **HTML graphics.** `import_html` has been run with Chrome and Edge on Windows, and by the
+  automated tests with the browser on CI's Linux and macOS machines. A page's timers,
   `requestAnimationFrame` loops and `<video>` elements are not stepped (script-driven motion needs
   a `renderAt(seconds)` function on the page). Drawing is about 8 frames per second at 1080p and
   one call draws at most 900 frames. There is no button for it in the editor yet: it is a command
@@ -277,9 +281,9 @@ commands, clip properties, transitions, fonts and UI sections, and
 
 ## Security
 
-By default Clipwright listens on `127.0.0.1` only, refuses requests addressed to other host names
+By default Saor Studios listens on `127.0.0.1` only, refuses requests addressed to other host names
 (DNS-rebinding protection) and refuses browser requests from other websites. There is no login.
-`--host 0.0.0.0` (or `CLIPWRIGHT_ALLOWED_HOSTS`) makes the editor and its MCP endpoint reachable
+`--host 0.0.0.0` (or `SAOR_ALLOWED_HOSTS`) makes the editor and its MCP endpoint reachable
 from other machines; anyone who can reach the port can then edit or delete your projects, import
 files the server can read and write exports where it can write. Use that only on a trusted network
 — see [LAN mode in docs/MCP.md](docs/MCP.md#lan-mode-no-authentication).
@@ -300,7 +304,7 @@ None of these exist yet; they are directions, not promises.
 
 ## Licence and credits
 
-Clipwright is released under the [MIT License](LICENSE). Contributions are accepted under the same
+Saor Studios is released under the [MIT License](LICENSE). Contributions are accepted under the same
 licence.
 
 It bundles Preact, htm, the Inter variable font, Lucide icon paths, and the Inter, Crimson Text,

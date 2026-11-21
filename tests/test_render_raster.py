@@ -6,11 +6,11 @@ from fractions import Fraction
 import pytest
 from PIL import ImageFont
 
-from clipwright.core import model, timing
-from clipwright.render import expr, graph
-from clipwright.render.fonts import FONT_DIR, FontRegistry
-from clipwright.render.shapes import rasterize_shape
-from clipwright.render.text import layout, rasterize_text
+from saor.core import model, timing
+from saor.render import expr, graph
+from saor.render.fonts import FONT_DIR, FontRegistry
+from saor.render.shapes import rasterize_shape
+from saor.render.text import layout, rasterize_text
 
 FONTS = FontRegistry()
 
@@ -76,7 +76,7 @@ def test_font_resolution_rule(family, weight, italic, expected):
 # ------------------------------------------------------------------ text
 
 def test_text_box_equals_layout_text_at_several_scales():
-    style = text_style(content="Hello\nClipwright", fontSize=80, background={"color": "#ff0000", "padding": 20, "radius": 0})
+    style = text_style(content="Hello\nSaor Studios", fontSize=80, background={"color": "#ff0000", "padding": 20, "radius": 0})
     lay = layout(style, FONTS)
     ref = ImageFont.truetype(str(lay["font"]), 1000, layout_engine=ImageFont.Layout.BASIC)
     k = 80 / 1000

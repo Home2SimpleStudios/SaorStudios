@@ -1,6 +1,6 @@
-# Clipwright design system
+# Saor Studios design system
 
-The reference for anyone writing Clipwright UI: tokens, class vocabulary, the UI
+The reference for anyone writing Saor Studios UI: tokens, class vocabulary, the UI
 kit and the rules that keep the editor consistent in both themes. Live
 reference: run the server and open `/kit.html` (every kit component and state,
 in the current theme); the editor itself is `/`.
@@ -29,10 +29,10 @@ There is no TypeScript, no preprocessor and no build step.
 ## 2. Files
 
 ```
-clipwright/web/
+saor/web/
   index.html            import map, theme bootstrap, stylesheet order, #app
   kit.html              UI-kit reference page (loads js/kit.js + css/kit.css)
-  assets/               favicon.svg, logo.svg
+  assets/               favicon.svg (the mark), logo.svg (mark + wordmark, for dark backgrounds)
   vendor/               pristine third-party files (see THIRD_PARTY_NOTICES.md) — never edit
   css/
     tokens.css          ALL design tokens (both themes)
@@ -150,7 +150,7 @@ clip's amber outline and the playhead always read against any clip.
 ```
 .app  (CSS grid; areas: topbar / library split-l preview split-r inspector / split-b / timeline)
 ├─ header.topbar                         .topbar-start | .topbar-center | .topbar-end
-│   .brand(.logo-mark .brand-wordmark) .project-name(.project-name-input) .save-state(.is-saving|.is-error)
+│   .brand(.logo-mark .brand-wordmark(.brand-wordmark-rest)) .project-name(.project-name-input) .save-state(.is-saving|.is-error)
 │   .agent-pill.agent-pill--{disconnected|connected|acting}  .record-btn(.record-dot)  .btn--primary Export
 ├─ aside.panel.library                   .panel-header.library-tabs (Tabs variant=icon) · .library-subheader
 │   .panel-body.library-body → .media(.media-filters .media-grid .asset-card .asset-thumb .asset-type
@@ -255,15 +255,25 @@ All components are controlled (value in, callback out), accept `class` and pass 
 
 ### Theme API (`js/ui/theme.js`, re-exported from the barrel)
 
-`getTheme()` → `'dark'|'light'` · `setTheme(t)` (persists to `localStorage["clipwright.theme"]`) ·
+`getTheme()` → `'dark'|'light'` · `setTheme(t)` (persists to `localStorage["saor.theme"]`) ·
 `toggleTheme()` · `onThemeChange(cb)` → unsubscribe · `useTheme()` hook (re-renders on change) ·
 `token('--name')` → resolved string · `tokenPx('--track-h')` → number.
 
 ### Icons (`js/ui/icons.js`)
 
-98 Lucide icons (renamed to editor vocabulary) plus a few Clipwright-specific ones at the end of the
+98 Lucide icons (renamed to editor vocabulary) plus a few of our own at the end of the
 file, all on a 24px grid. To add one, copy its node array from Lucide's `icon-nodes.json` or draw
 it on the same grid; check it on the kit page.
+
+### Logo (`assets/`, `LogoMark` in `js/features/topbar/TopBar.js`)
+
+The mark is an "S" drawn as one ribbon running through three timeline rows, on an accent tile. The
+same shape lives in three places that change together: `assets/favicon.svg`, `LogoMark` (theme-aware:
+`--accent` tile, `--text-on-accent` ribbon) and the `logo` line icon. The wordmark sets "Saor" in
+bold and "Studios" in regular weight, muted. `assets/logo.svg` is the full lockup for dark
+backgrounds; the strokes under "Saor" spell the name in Ogham, the oldest Irish script (S four
+strokes below the line, A one and O two across it, R five slanted across it). Leave them out
+below about 40px of height, where they turn to noise.
 
 ---
 

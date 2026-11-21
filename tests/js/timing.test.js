@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import * as timing from '../../clipwright/web/js/core/timing.js';
+import * as timing from '../../saor/web/js/core/timing.js';
 
 const { cases } = JSON.parse(readFileSync(new URL('../fixtures/timing_cases.json', import.meta.url), 'utf8'));
 const camel = (name) => name.replace(/_([a-z])/g, (_, c) => c.toUpperCase());

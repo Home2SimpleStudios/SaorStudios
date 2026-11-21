@@ -50,7 +50,7 @@ jobs:
           ffmpeg -hide_banner -version | head -n 1
           ffprobe -hide_banner -version | head -n 1
 
-      - name: Install Clipwright with dev extras
+      - name: Install Saor Studios with dev extras
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev]"
@@ -69,6 +69,6 @@ jobs:
           if [ "$RUNNER_OS" = "Windows" ]; then BIN="$RUNNER_TEMP/wheel-env/Scripts"; else BIN="$RUNNER_TEMP/wheel-env/bin"; fi
           "$BIN/python" -m pip install dist/*.whl
           cd "$RUNNER_TEMP"
-          "$BIN/clipwright" --help
-          "$BIN/clipwright" serve --help
-          "$BIN/clipwright" mcp --help
+          "$BIN/saor" --help
+          "$BIN/saor" serve --help
+          "$BIN/saor" mcp --help
