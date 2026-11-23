@@ -53,6 +53,7 @@ export const initialState = () => ({
   dialog: null, // null | 'export' | 'record' | 'projects' | 'shortcuts'
   projectsView: null, // null | 'new': open the Projects dialog on its "new project" form
   libraryTab: 'media', // 'media' | 'text' | 'shapes' | 'transitions' | 'activity'
+  agentCardOpen: null, // the library's agent card: null = as remembered in this browser, else true | false
   drag: null, // library drag payload (10.7) while dragging
   pending: 0, // GUI commands in flight (api.command) — drives the "Saving…" indicator
   uploads: [], // [{ id, label, progress 0..1 }] uploads in progress (core/uploads.js)

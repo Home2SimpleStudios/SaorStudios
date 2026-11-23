@@ -156,7 +156,7 @@ clip's amber outline and the playhead always read against any clip.
 │   .panel-body.library-body → .media(.media-filters .media-grid .asset-card .asset-thumb .asset-type
 │   .asset-duration .asset-used .asset-processing .asset-info .drop-zone[.is-drag-over]) | .preset-grid
 │   .preset-card .preset-preview | .activity(.activity-list .activity-item--{agent|user}.is-{ok|error|running})
-│   .agent-card(.is-connected .agent-card-url .agent-card-code)
+│   .agent-card(.is-connected .is-open) > button.agent-card-head(.agent-card-chevron) + .agent-card-body(.agent-card-url .agent-card-code)
 ├─ .splitter.splitter--library / --inspector / --timeline   (Splitter component)
 ├─ section.panel.preview                 .panel-header · .preview-viewport > .stage > .stage-canvas · .transport
 │   overlay: .stage-selection > .stage-handle--{nw,n,ne,e,se,s,sw,w,rotate} .stage-rotate-stem .stage-selection-label

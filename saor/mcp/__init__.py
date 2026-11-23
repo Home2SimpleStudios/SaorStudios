@@ -20,7 +20,8 @@ from .server import build_server
 
 
 def setup(services):
-    """Nothing to attach; the MCP server is built in `mount`."""
+    """Register get_guide. Nothing to attach; the MCP server is built in `mount`."""
+    from . import commands  # noqa: F401  (registers get_guide)
 
 
 def mount(app, services):

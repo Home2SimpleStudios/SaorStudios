@@ -19,7 +19,7 @@ from saor.config import load_config
 from saor.core.registry import REGISTRY, image_result
 from saor.core.schema import num, obj
 from saor.mcp import transport_security
-from saor.mcp.server import INSTRUCTIONS
+from saor.mcp.server import GUIDE_PATH, INSTRUCTIONS
 from saor.server.app import create_app
 
 BASE_URL = "http://127.0.0.1:8760"
@@ -170,6 +170,27 @@ async def test_image_result_becomes_image_content(image_command, app):
     assert result.structured_content == {"time": 1.5, "width": 2, "height": 2}
     assert image.mime_type == "image/png"
     assert base64.b64decode(image.data) == b"\x89PNG fake bytes"
+
+
+async def test_get_guide_is_the_guide_as_written(app, store):
+    """Many clients give the model tools but not resources, so the guide is a tool too:
+    one text block holding the Markdown itself (not JSON), and no structured content."""
+    async with connected(app) as client:
+        result = await client.call_tool("get_guide", {})
+        resource = (await client.read_resource("saor://guide")).contents[0].text
+    assert not result.is_error
+    [block] = result.content
+    assert isinstance(block, types.TextContent)
+    assert block.text == resource and block.text.startswith("# Saor Studios agent guide")
+    assert result.structured_content is None
+    assert "`get_guide`" in INSTRUCTIONS
+    assert (store.activity[-1]["name"], store.activity[-1]["summary"]) == ("get_guide", "Read the agent guide")
+
+
+async def test_get_guide_over_the_command_api(store):
+    assert await store.execute("get_guide") == {"markdown": GUIDE_PATH.read_text(encoding="utf-8")}
+    spec = REGISTRY.get("get_guide")
+    assert spec["readOnly"] and not spec["mutates"] and spec["category"] == "help"
 
 
 # ------------------------------------------------------------------ resources

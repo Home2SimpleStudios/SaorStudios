@@ -14,12 +14,16 @@ can do — the GUI and the agent call the same commands.
   `destructiveHint`.
 - **Instructions** — a short operating guide sent when a client connects
   (units, coordinates, track order, the recommended loop).
+- **The agent guide** — the `get_guide` tool returns a longer guide as
+  Markdown: data-model cheat-sheet and worked examples (title card,
+  zoom-and-pan, cross-dissolve, picture-in-picture, lower thirds, graphics
+  from HTML). It is a tool because many clients give the model the tools
+  but never show it resources.
 - **Resources**
   - `saor://project` — the full current project document (JSON).
   - `saor://timeline` — the compact timeline summary (`get_timeline`).
-  - `saor://guide` — a longer agent guide: data-model cheat-sheet and
-    worked examples (title card, zoom-and-pan, cross-dissolve,
-    picture-in-picture, lower thirds, graphics from HTML).
+  - `saor://guide` — the agent guide again, for clients that attach
+    resources.
 - **Images** — `render_frame` returns the composited frame as an image, so a
   multimodal agent can look at its work.
 
@@ -130,21 +134,24 @@ the client closes; the next session starts it again.
 | History | `undo`, `redo`, `batch` |
 | GUI | `get_ui_state`, `set_playhead`, `select_clips`, `play`, `pause` |
 | Render | `render_frame`, `export_video`, `get_export_status`, `cancel_export`, `list_exports`, `list_fonts` |
+| Help | `get_guide` |
 
 Your client's tool list is authoritative; this table is a map.
 
 ## Recommended agent workflow
 
-1. **Look** — `get_timeline` gives the project settings, assets, tracks (index
+1. **Read the guide** — `get_guide`, once per session, before the first
+   multi-step edit.
+2. **Look** — `get_timeline` gives the project settings, assets, tracks (index
    0 = bottom layer) with their clips and ids, markers, and the user's playhead
    and selection.
-2. **Edit** — prefer one `batch` per logical change: it is all-or-nothing and
+3. **Edit** — prefer one `batch` per logical change: it is all-or-nothing and
    one undo step. Give new tracks/clips your own ids (`"id": "title"`) so later
    commands in the same batch can refer to them.
-3. **Check** — `render_frame {"time": t}` and look at the picture.
-4. **Show the user** — `set_playhead` / `select_clips` move the GUI to what
+4. **Check** — `render_frame {"time": t}` and look at the picture.
+5. **Show the user** — `set_playhead` / `select_clips` move the GUI to what
    you changed.
-5. **Export** — `export_video` returns a `jobId`; poll `get_export_status`
+6. **Export** — `export_video` returns a `jobId`; poll `get_export_status`
    until `status` is `done` (the job has `outputPath`) or `failed` (the job has `error`);
    `cancel_export` stops it. Without `outputPath` the file goes to the
    workspace's `exports` folder.

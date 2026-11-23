@@ -9,6 +9,8 @@ import { setLocal } from '../../core/store.js';
 
 const openDialog = (dialog) => () => setLocal({ dialog });
 const showActivity = () => setLocal({ libraryTab: 'activity' });
+// The Activity tab's card has the setup command; unfold the card if the user folded it away.
+const connectAgent = () => setLocal({ libraryTab: 'activity', agentCardOpen: true });
 
 /** Saor Studios mark: an "S" drawn as one ribbon through three timeline rows.
  *  Theme-aware (uses --accent / --text-on-accent); same shape as assets/favicon.svg. */
@@ -128,7 +130,7 @@ const MENU = [
   { label: 'Projects…', icon: 'folder', shortcut: kbd('projects'), onSelect: openDialog('projects') },
   { separator: true },
   { label: 'Keyboard shortcuts', icon: 'keyboard', shortcut: kbd('shortcuts'), onSelect: openDialog('shortcuts') },
-  { label: 'Connect an AI agent (MCP)', icon: 'plug', onSelect: showActivity },
+  { label: 'Connect an AI agent (MCP)', icon: 'plug', onSelect: connectAgent },
 ];
 
 export function TopBar() {

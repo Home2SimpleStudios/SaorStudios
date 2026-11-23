@@ -1,6 +1,7 @@
 """The MCP server: every registered command is an MCP tool, generated from the registry.
 
-There is deliberately no per-tool code here. `list_tools` reads
+There is deliberately no per-tool code here (get_guide, in commands.py, is an
+ordinary registered command). `list_tools` reads
 `services.registry.catalogue()` on every call and `call_tool` hands the call to
 `services.store.execute(..., source="mcp")`, so the GUI, the HTTP API and MCP
 agents run exactly the same commands with the same validation, undo and
@@ -40,7 +41,8 @@ Recommended loop:
 The user's GUI: `get_ui_state` tells you their playhead and selection (\"this clip\" usually means the selection);
 `set_playhead` and `select_clips` move their view to show what you changed.
 Errors are written for you: they name what was wrong, the valid range or ids, and which command fixes it.
-Read the resource saor://guide for the data-model cheat-sheet and worked examples."""
+Before your first multi-step edit, call `get_guide` once (or read the resource saor://guide): it is the data-model
+cheat-sheet with worked examples."""
 
 RESOURCES = {
     "saor://project": ("project", "Current project", "The full current project document (JSON), with its revision.",
@@ -50,6 +52,11 @@ RESOURCES = {
     "saor://guide": ("guide", "Agent guide", "Data-model cheat-sheet and worked editing examples for agents.",
                            "text/markdown"),
 }
+
+
+def read_guide():
+    """The agent guide (Markdown): the saor://guide resource and the get_guide command."""
+    return GUIDE_PATH.read_text(encoding="utf-8")
 
 
 def build_server(services):
@@ -77,7 +84,7 @@ def build_server(services):
             raise MCPError(types.INVALID_PARAMS, f"Unknown resource '{uri}'. Available: {', '.join(RESOURCES)}.")
         mime = RESOURCES[uri][3]
         if uri == "saor://guide":
-            text = GUIDE_PATH.read_text(encoding="utf-8")
+            text = read_guide()
         else:
             command = "get_project" if uri == "saor://project" else "get_timeline"
             try:
@@ -108,8 +115,15 @@ def tool_from_command(spec):
 
 
 def tool_result(result):
-    """Command result -> JSON text block (+ image block for `image_result`s) + structured content."""
+    """Command result -> JSON text block (+ image block for `image_result`s) + structured content.
+
+    A `markdown_result` is a document, not data: it is sent as one text block, as
+    written, with no structured content, so every client hands the model the same
+    readable text.
+    """
     result = dict(result or {})
+    if isinstance(result.get("markdown"), str):
+        return types.CallToolResult(content=[types.TextContent(text=result["markdown"])])
     image = result.pop("image", None)
     content = [types.TextContent(text=json.dumps(result))]
     if isinstance(image, dict):

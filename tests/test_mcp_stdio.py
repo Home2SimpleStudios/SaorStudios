@@ -103,6 +103,8 @@ async def test_stdio_proxy_lists_and_calls_tools(live_server, tmp_path):
 
             guide = await client.read_resource("saor://guide")
             assert guide.contents[0].text.startswith("# Saor Studios agent guide")
+            as_tool = await client.call_tool("get_guide", {})
+            assert as_tool.content[0].text == guide.contents[0].text
 
     state = httpx.get(live_server.replace("/mcp", "/api/state")).json()
     assert [t["name"] for t in state["project"]["tracks"]] == ["via stdio"]

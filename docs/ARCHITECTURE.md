@@ -138,7 +138,7 @@ saor/
   core/                     pure Python: no FastAPI, FFmpeg or Pillow
     errors.py               CommandError, HTTP status map, not_found()
     schema.py               JSON Schema helpers + validator
-    registry.py             Registry, REGISTRY, @command, image_result()
+    registry.py             Registry, REGISTRY, @command, image_result(), markdown_result()
     model.py                field schemas, defaults, factories, lookups, validation
     timing.py               NORMATIVE maths (mirrored in web/js/core/timing.js)
     store.py                Store (execute, history, coalescing, ui, activity), History, Context
@@ -155,6 +155,7 @@ saor/
                             waveforms, proxies, uploads
   render/                   frame render, export, text/shape rasterising, bundled fonts
   mcp/                      MCP server (server.py), stdio proxy (stdio.py), agent guide (guide.md)
+                            and its command (commands.py)
   web/
     index.html  kit.html    the editor and the UI-kit reference page
     css/  assets/  vendor/  tokens and styles, logo/favicon, third-party files (never edited)
@@ -656,7 +657,7 @@ Rules:
 
 - Names are snake_case (`^[a-z][a-z0-9_]{1,63}$`); they are the MCP tool names.
 - `category` is one of `registry.CATEGORIES` (project, assets, tracks, clips,
-  animation, markers, history, ui, render, fonts).
+  animation, markers, history, ui, render, fonts, help).
 - Every top-level param has a description (enforced at registration), except
   id references built with `schema.ref()`. Param keys are camelCase.
 - Top-level `default`s are filled before the handler runs.
@@ -742,13 +743,19 @@ a `hello` as a reset.
 Messages are written for an agent: what was wrong, the valid range/ids, and
 which command fixes it.
 
-### 6.5 Results with images
+### 6.5 Results with images or documents
 
 A command returning a picture uses `registry.image_result(png_bytes,
 mime_type="image/png", **extra)` → `{"image": {"mimeType": "image/png",
 "data": "<base64>"}, ...extra}`. HTTP returns it as JSON; MCP converts `image`
 into an `ImageContent` block and the rest into a JSON text block. Raw PNG is
 also available at `GET /api/frame`.
+
+A command returning a document for an agent to read uses
+`registry.markdown_result(text)` → `{"markdown": text}`. HTTP returns it as
+JSON; MCP sends the text itself as the only content block, with no
+`structuredContent`, so every client hands the model the document as written
+and not as an escaped JSON string.
 
 ### 6.6 Activity entries
 
@@ -773,7 +780,7 @@ Switching projects resets it.
 
 ## 7. Command catalogue
 
-52 commands. Legend: **M** mutates (undoable unless noted), **R** read-only,
+53 commands. Legend: **M** mutates (undoable unless noted), **R** read-only,
 **S** side effect only (neither). Every param is camelCase; "→" is the result.
 Unless stated, unknown ids → `not_found`, locked track → `locked`. The
 authoritative list is `GET /api/commands` (or the MCP tool list); each entry's
@@ -880,6 +887,10 @@ Export job:
 
 - `list_fonts` R — `{}` → `{fonts: [{family, styles: [{weight, italic}]}]}`.
 
+### Help — `mcp/commands.py`
+
+- `get_guide` R — `{}` → `markdown_result(guide)`: the agent guide (`mcp/guide.md`), the same text as the `saor://guide` resource. It is a command because many MCP clients give the model the tools but never show it resources.
+
 Not implemented: captions/transcription, cursor effects, nested timelines.
 
 ---
@@ -983,7 +994,8 @@ one decoding pass); tiles may differ by about one frame between them.
   no SSE). `GET` answers 405.
 - Tools = `registry.catalogue()` 1:1, generated on every `tools/list`.
 - Resources: `saor://project` (full document), `saor://timeline`
-  (the `get_timeline` result), `saor://guide` (`mcp/guide.md`).
+  (the `get_timeline` result), `saor://guide` (`mcp/guide.md`, which the
+  `get_guide` tool returns too).
 - Client setup and the agent workflow: [MCP.md](MCP.md).
 
 ### 8.5 WebSocket `/ws`
@@ -1039,6 +1051,7 @@ nullable(schema); defaults_of(schema); validate(schema, value, path="params") ->
 # registry.py
 class Registry: command(...) decorator, add(spec), get(name), validate_params(spec, params), catalogue()
 REGISTRY; command = REGISTRY.command; CATEGORIES; image_result(data, mime_type="image/png", **extra)
+markdown_result(text)
 
 # model.py  (constants: PROJECT_VERSION, MIN_DURATION, SPEED_RANGE, CLIP_TYPES, SOURCE_TYPES, ASSET_TYPES,
 #            VISUAL_TYPES, AUDIO_TYPES, EASINGS, TRANSITION_TYPES, DEFAULT_DURATION, PROJECT_SETTINGS,
@@ -1241,13 +1254,14 @@ output frame matches `resolve_visual` at that frame's time.
 ### 9.7 MCP — `saor/mcp/`
 
 ```python
-mcp/__init__.py   setup(services): nothing to attach
+mcp/__init__.py   setup(services): registers get_guide; nothing to attach
                   mount(app, services): StreamableHTTPSessionManager(app=build_server(services),
                       stateless=True, json_response=True, security_settings=…);
                       adds plain routes /mcp and /mcp/ (GET -> 405); returns manager.run()
 mcp/server.py     build_server(services) -> mcp.server.lowlevel.Server
 mcp/stdio.py      main(url, autostart=True) -> exit code    # `saor mcp`
-mcp/guide.md      the saor://guide resource
+mcp/commands.py   get_guide
+mcp/guide.md      the agent guide: the saor://guide resource and the get_guide result
 ```
 
 - `list_tools`: one Tool per catalogue entry: `name`, `title = summary`,
@@ -1257,10 +1271,12 @@ mcp/guide.md      the saor://guide resource
 - `call_tool`: `await services.store.execute(name, arguments, source="mcp")`.
   Result → a TextContent with `json.dumps(result)` (without `image`) plus an
   ImageContent when `image` is present; `structuredContent` = result minus
-  image. `CommandError` → `isError=True` with `"<code>: <message>"` and the
-  details.
+  image. A `markdown_result` → one TextContent holding the document, no
+  `structuredContent`. `CommandError` → `isError=True` with
+  `"<code>: <message>"` and the details.
 - `instructions`: a short workflow guide sent on connect (get_timeline → edit
-  with batch → render_frame to check → export_video → get_export_status).
+  with batch → render_frame to check → export_video → get_export_status),
+  ending with a pointer to `get_guide`.
 - `stdio.py`: forwards tools, resources, instructions and results from the HTTP
   endpoint; auto-starts the server as described in section 2. Only MCP protocol
   goes to stdout; human messages go to stderr.
@@ -1301,7 +1317,7 @@ Store state shape:
   timeline: { pxPerSecond: 100, scrollX: 0, scrollY: 0 },
   drafts: { [clipId]: patch },
   // shell state (10.6)
-  dialog, projectsView, libraryTab, drag, pending, uploads, fileDragOver,
+  dialog, projectsView, libraryTab, agentCardOpen, drag, pending, uploads, fileDragOver,
 }
 ```
 
@@ -1400,6 +1416,7 @@ Set with `setLocal(patch)` / `setTimeline(patch)`; read with `useStore`.
 | `dialog` | `null` \| `export` \| `record` \| `projects` \| `shortcuts` | anyone → `Dialogs` |
 | `projectsView` | `null` \| `new` | anyone → Projects dialog (open on the "new project" form) |
 | `libraryTab` | `media` \| `text` \| `shapes` \| `transitions` \| `activity` | topbar, shortcuts, library |
+| `agentCardOpen` | `null` \| bool. `null` = as remembered in `localStorage["saor.agentCard"]` (open unless the user folded the card) | library (the card's title row, which also saves the choice), topbar ("Connect an AI agent" unfolds it without saving) → library |
 | `drag` | `null` or a drag payload (10.7) | library → timeline, preview |
 | `pending` | count of GUI mutating commands in flight | `api.command` → topbar ("Saving…") |
 | `uploads` | `[{id, label, progress}]` | `core/uploads.js` → library |
