@@ -14,7 +14,8 @@ command by construction.
 
 Handlers receive `(ctx, params)`; params are already validated and have
 top-level schema defaults filled in. They may be sync or async and return a
-JSON-serialisable dict (see `image_result` for commands that return a picture).
+JSON-serialisable dict (see `image_result` for commands that return a picture
+and `markdown_result` for commands that return a document).
 """
 
 import base64
@@ -26,7 +27,7 @@ from .schema import defaults_of, obj, validate
 
 NAME_PATTERN = re.compile(r"^[a-z][a-z0-9_]{1,63}$")
 CATEGORIES = ("project", "assets", "tracks", "clips", "animation", "markers",
-              "history", "ui", "render", "fonts")
+              "history", "ui", "render", "fonts", "help")
 
 
 class Registry:
@@ -123,6 +124,16 @@ def image_result(data, mime_type="image/png", **extra):
     into a JSON text block.
     """
     return {"image": {"mimeType": mime_type, "data": base64.b64encode(data).decode("ascii")}, **extra}
+
+
+def markdown_result(text):
+    """Result convention for commands that return a document to read (e.g. get_guide).
+
+    The document travels under the reserved key "markdown"; HTTP returns the dict
+    as JSON, MCP sends the document itself as the tool's text, exactly as written,
+    so an agent does not read it through JSON escaping.
+    """
+    return {"markdown": text}
 
 
 # The process-wide registry. Command modules register into it on import.

@@ -199,12 +199,25 @@
 .agent-card {
   flex: none;
   margin: 0 var(--space-2) var(--space-2);
-  padding: var(--space-3);
   border-radius: var(--radius-lg);
   background: var(--surface-2);
   border: 1px solid var(--border-subtle);
 }
-.agent-card-head { display: flex; align-items: center; gap: var(--space-2); }
+/* The title row is the fold button; folded, the card is this row alone. */
+.agent-card-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+  text-align: left;
+}
+.agent-card.is-open .agent-card-head { padding-top: var(--space-3); padding-bottom: 0; }
+.agent-card-body { padding: 0 var(--space-3) var(--space-3); }
+.agent-card-chevron { margin-left: auto; color: var(--text-subtle); transition: transform var(--duration) var(--ease); }
+.agent-card:not(.is-open) .agent-card-chevron { transform: rotate(180deg); }
+.agent-card-head:hover .agent-card-chevron { color: var(--text); }
 .agent-card-icon {
   display: grid;
   place-items: center;
@@ -217,7 +230,7 @@
 .agent-card.is-connected .agent-card-icon { background: color-mix(in srgb, var(--agent) 16%, transparent); color: var(--agent); }
 .agent-card-title { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
 .agent-card-head .status-dot { margin-left: auto; }
-.agent-card-head + .agent-card-url { margin-top: var(--space-2); }
+.agent-card-head .status-dot + .agent-card-chevron { margin-left: 0; }
 .agent-card-text { margin: var(--space-1-5) 0 var(--space-2); font-size: var(--font-size-xs); color: var(--text-muted); line-height: 1.45; }
 .agent-card-url {
   display: flex;

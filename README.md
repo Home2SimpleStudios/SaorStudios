@@ -58,9 +58,11 @@ JavaScript front-end with no build step. There is no TypeScript anywhere.
   the exact page time. The bundled text-clip fonts work in the page by family name.
 
 **Agent control (MCP)**
-- One MCP tool per editor command (52 today), generated from the command registry with JSON Schemas
+- One MCP tool per editor command (53 today), generated from the command registry with JSON Schemas
   and read-only/destructive hints.
 - `render_frame` returns the composited frame as an image, so a multimodal agent can look at its work.
+- `get_guide` returns the agent guide (data-model cheat-sheet and worked examples) as a tool result,
+  so it reaches clients that give the model tools but not resources.
 - Every agent command appears in the editor's Activity feed; the top bar shows when an agent is editing.
 - Streamable HTTP endpoint at `/mcp`, plus a stdio proxy (`saor mcp`) for clients that only launch stdio servers.
 
@@ -163,7 +165,8 @@ Full setup for other clients, options, the recommended agent workflow and troubl
 - **Timeline** — drag clips to move them, drag their edges to trim, right-click for clip, track and
   marker actions.
 - **Activity** (library tab) — every command run by you, an agent or a script, with errors. The
-  "Connect an AI agent" card there shows the MCP URL and the setup command.
+  "Connect an AI agent" card there shows the MCP URL and the setup command. Click the card's title
+  to fold it away; the editor remembers that.
 
 Main keyboard shortcuts (Mod = Ctrl, or Cmd on macOS; press `?` in the editor for the full list):
 
