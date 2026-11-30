@@ -125,6 +125,22 @@ async def test_export_errors(store, media, tmp_path):
     assert err.value.code == "not_found"
 
 
+async def test_range_past_the_timeline_end(store):
+    store.project = white_box_project(1.0)
+    with pytest.raises(CommandError) as err:
+        await store.execute("export_video", {"start": 3, "end": 4})
+    assert err.value.code == "invalid_state"
+    assert "start 3s is at or after the end of the timeline (1s long)" in err.value.message
+    result = await store.execute("export_video", {"start": 0.5, "end": 4})
+    assert result["warnings"] == ["end 4s is past the end of the timeline (1s long); the export ends at 1s"]
+    job = await wait_job(store.services, result["jobId"])
+    assert job["status"] == "done" and job["end"] == 1.0
+    assert abs(float(probe(Path(result["outputPath"]))["format"]["duration"]) - 0.5) < 0.05
+    result = await store.execute("export_video", {"end": 1.0000001})     # within tolerance: no warning
+    assert "warnings" not in result
+    await wait_job(store.services, result["jobId"])
+
+
 async def test_output_path_extension_parents_and_no_overwrite(store, tmp_path):
     project = white_box_project(1.0)
     target = tmp_path / "deep" / "dir" / "clip"
@@ -252,9 +268,10 @@ async def test_transitions_in_exported_video_match_resolve_visual(store, transit
     clip = shape_clip(project, add_track(project), 100, 60, start=0.3, duration=2.2, x=170, y=80,
                       transitionIn={"type": transition, "duration": 1.0},
                       transitionOut={"type": transition, "duration": 0.8})
-    path, _ = await export(store, project, end=2.8, includeAudio=False)
+    shape_clip(project, add_track(project), 2, 2, duration=2.8, opacity=0)   # invisible: the timeline runs on
+    path, _ = await export(store, project, includeAudio=False)
     frames = video_frames(path, (320, 180))
-    assert len(frames) == 28
+    assert len(frames) == 28                                                 # incl. 3 frames after the clip ends
     assert check_frames(project, clip, frames, {"width": 100, "height": 60}) >= 8
 
 

@@ -100,3 +100,23 @@ async def test_get_timeline_summary(store):
     assert "transitionIn" not in clips["snd"] and clips["snd"]["speed"] == 1.0
     assert t["markers"] == [{"id": "m1", "time": 5, "label": "cut here"}]
     assert t["ui"]["playhead"] == 3.2
+
+
+async def test_get_timeline_lists_only_changed_look_and_sound(store):
+    put_asset(store)
+    await store.execute("batch", {"commands": [
+        {"name": "add_clip", "params": {"assetId": "asset_1", "id": "plain"}},
+        {"name": "add_clip", "params": {"assetId": "asset_1", "start": 10, "id": "edited", "props": {
+            "scale": 0.5, "y": 200, "effects": {"saturation": 0}, "crop": {"left": 0.1},
+            "volume": 0.5, "muted": True, "audioFadeOut": 1}}},
+        {"name": "add_text", "params": {"content": "Hi", "id": "title", "style": {"fontSize": 40}}},
+    ]})
+    clips = {c["id"]: c for tr in (await store.execute("get_timeline"))["tracks"] for c in tr["clips"]}
+    assert clips["plain"] == {"id": "plain", "type": "video", "name": "clip.mp4", "start": 0.0, "end": 10.0,
+                              "duration": 10.0, "assetId": "asset_1", "trimStart": 0.0, "speed": 1.0,
+                              "label": "clip.mp4", "animated": [], "transitionIn": None, "transitionOut": None}
+    edited = clips["edited"]
+    assert {k: edited[k] for k in edited if k not in clips["plain"]} == {
+        "y": 200, "scale": 0.5, "crop": {"left": 0.1, "top": 0, "right": 0, "bottom": 0},
+        "effects": {"saturation": 0}, "volume": 0.5, "muted": True, "audioFadeOut": 1}
+    assert "fontSize" not in clips["title"] and "x" not in clips["title"] and "box" not in clips["title"]

@@ -6,10 +6,11 @@ moves its animation with it. See ARCHITECTURE.md 4.6 and 5.3-5.5.
 
 from ..errors import CommandError
 from ..model import (ANIMATABLE, EASINGS, EPS, FIELD_SCHEMAS, TRANSITION_TYPES, VISUAL_TYPES, clip_end,
-                     ensure_unlocked, find_asset, find_clip, validate_clip)
+                     ensure_unlocked, find_clip, validate_clip)
 from ..registry import command
 from ..schema import boolean, ref, nullable, num, obj, string, validate
-from ..timing import contain_size, keyframe_value
+from ..timing import keyframe_value
+from .clips import known_natural_size
 
 PROPERTY = string("x/y (centre px), scale (1 = natural), rotation (deg cw) or opacity.", enum=list(ANIMATABLE))
 LOCAL_TIME = num("Clip-local seconds (0 = clip start).", 0, 1_000_000)
@@ -58,7 +59,13 @@ def set_keyframe(ctx, p):
         raise CommandError("invalid_params", f"{prop}: " + "; ".join(problems), {"problems": problems})
     frames = clip["keyframes"].setdefault(prop, [])
     _put_keyframe(frames, p["time"], p["value"], p["easing"])
-    return {"clipId": clip["id"], "property": prop, "keyframes": frames}
+    result = {"clipId": clip["id"], "property": prop, "keyframes": frames}
+    if p["time"] > clip["duration"] + EPS:
+        start = clip["start"]
+        result["warnings"] = [f"time {p['time']:g}s is past the end of the clip ({clip['duration']:g}s long), so "
+                              f"playback never reaches it. Keyframe times count from the clip's start, which is "
+                              f"at {start:g}s on the timeline: for timeline time T send T - {start:g}"]
+    return result
 
 
 @command(
@@ -109,18 +116,6 @@ def clear_keyframes(ctx, p):
     props = [p["property"]] if "property" in p else list(clip["keyframes"])
     cleared = [k for k in props if clip["keyframes"].pop(k, None)]
     return {"clipId": clip["id"], "cleared": cleared}
-
-
-def _natural_size(project, clip):
-    """Natural size when knowable without fonts (media and shapes); None for text."""
-    if clip["type"] == "shape":
-        return clip["shape"]["width"], clip["shape"]["height"]
-    if clip["type"] in ("video", "image"):
-        asset = find_asset(project, clip["assetId"])
-        if asset.get("width") and asset.get("height"):
-            size = contain_size(asset["width"], asset["height"], project["width"], project["height"])
-            return size["width"], size["height"]
-    return None
 
 
 def _cover_clamp(pos, size_before, size_after, centre_before, frame):
@@ -178,9 +173,10 @@ def add_zoom(ctx, p):
     if target["scale"] > FIELD_SCHEMAS["scale"]["maximum"]:
         raise CommandError("invalid_params", f"The clip's scale at the zoom start is {before['scale']:g}, so "
                                              f"zooming {p['scale']:g}x would exceed the maximum scale 100.")
-    natural = _natural_size(project, clip)
+    natural = known_natural_size(ctx, clip)
     if natural:
-        for axis, size, frame in (("x", natural[0], project["width"]), ("y", natural[1], project["height"])):
+        for axis, size, frame in (("x", natural["width"], project["width"]),
+                                  ("y", natural["height"], project["height"])):
             target[axis] = _cover_clamp(target[axis], size * before["scale"], size * target["scale"],
                                         before[axis], frame)
     for prop in ("x", "y", "scale"):
@@ -199,8 +195,9 @@ def add_zoom(ctx, p):
     "set_transition", category="animation",
     summary="Set or remove a visual clip's in/out transition.",
     description="""
-fade = opacity; zoom = from half size + fade; slide-* = enter/leave moving
-that way. Duration is capped at the clip's. Cross-dissolve: fade-out over a
+fade = opacity; zoom = from half size + fade; slide-* = moves a full
+frame width/height that way (slide-right: in from left, out to
+right). Duration is capped at the clip's. Cross-dissolve: fade-out over a
 fade-in on an overlapping clip on another track.""",
     params=obj({
         "clipId": ref("Visual clip."),

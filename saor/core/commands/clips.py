@@ -17,6 +17,7 @@ from ..model import (ANIMATABLE, ASSET_TYPES, CLIP_TYPES, EPS, MIN_DURATION, SHA
                      validate_patch)
 from ..registry import command
 from ..schema import ID_PATTERN, array, boolean, ref, num, obj, string, validate
+from ..timing import contain_size, crop_rect, drawn_rect, keyframe_value
 
 ALLOWED_TYPES_FOR_ASSET = {"video": ("video", "audio"), "audio": ("audio",), "image": ("image",)}
 LINE_DEFAULTS = {"fill": None, "stroke": "#ffffff", "strokeWidth": 8, "height": 40}
@@ -28,7 +29,7 @@ DURATION = num("Timeline length, s.", MIN_DURATION, 1_000_000)
 TRACK = ref("Target track; omitted = automatic placement.")
 X = num("Centre x, project px; default frame centre.", -100000, 100000)
 Y = num("Centre y, project px; default frame centre.", -100000, 100000)
-NEW_ID = string("Optional id for the new clip, usable by later commands in the same batch.", pattern=ID_PATTERN)
+NEW_ID = string("Optional id for the new clip.", pattern=ID_PATTERN)
 PLACEMENT = """
 Placement: trackId given -> that track, start defaults to its end; else start
 = timeline end, on the topmost free unlocked track or a new top track.
@@ -62,6 +63,33 @@ def _new_track(project, index=None):
 def _added(clip, track):
     return {"clipId": clip["id"], "trackId": track["id"], "type": clip["type"],
             "start": clip["start"], "duration": clip["duration"]}
+
+
+def known_natural_size(ctx, clip):
+    """Size at scale 1, or None when it is not known here (audio, media without size, no text hook)."""
+    if clip["type"] == "shape":
+        return {"width": clip["shape"]["width"], "height": clip["shape"]["height"]}
+    if clip["type"] == "text":
+        text_size = getattr(ctx.services, "text_size", None)
+        return text_size(clip["text"]) if text_size else None
+    if clip["type"] in ("video", "image"):
+        asset = find_asset(ctx.project, clip["assetId"])
+        if asset.get("width") and asset.get("height"):
+            return contain_size(asset["width"], asset["height"], ctx.project["width"], ctx.project["height"])
+    return None
+
+
+def _with_box(ctx, clip, result):
+    """Add `box`: the visible drawn rect at the clip's first frame (crop applied; no rotation/transitions)."""
+    natural = known_natural_size(ctx, clip)
+    if natural:
+        state = {k: keyframe_value(clip["keyframes"].get(k), 0.0, clip[k]) for k in ("x", "y", "scale")}
+        rect, part = drawn_rect(natural, state), crop_rect(natural, clip["crop"])
+        s = state["scale"]
+        result["box"] = {"left": round(rect["left"] + part["left"] * s, 2),
+                         "top": round(rect["top"] + part["top"] * s, 2),
+                         "width": round(part["width"] * s, 2), "height": round(part["height"] * s, 2)}
+    return result
 
 
 def _added_activity(p, r):
@@ -134,7 +162,7 @@ def add_clip(ctx, p):
         track = _free_track(project, clip["start"], clip["duration"]) or _new_track(project)
     validate_clip(project, clip)
     insert_clip(track, clip)
-    return _added(clip, track)
+    return _with_box(ctx, clip, _added(clip, track))
 
 
 @command(
@@ -239,7 +267,7 @@ def update_clip(ctx, p):
     if shadowed:
         result["warnings"] = [f"{k} has keyframes, so its base value is ignored; use set_keyframe "
                               f"or clear_keyframes" for k in shadowed]
-    return result
+    return _with_box(ctx, clip, result)
 
 
 @command(
@@ -391,7 +419,7 @@ unchanged.""",
     params=obj({
         "clipId": ref(),
         "time": num("Timeline time of the cut, s.", 0, 1_000_000),
-        "rightId": string("Optional id for the right part (for batch).", pattern=ID_PATTERN),
+        "rightId": string("Optional id for the right part.", pattern=ID_PATTERN),
     }, required=["clipId", "time"]),
     mutates=True,
     activity=lambda p, r: f"Split {p['clipId']} at {p['time']:g}s",
@@ -548,7 +576,8 @@ def detach_audio(ctx, p):
 @command(
     "get_clip", category="clips",
     summary="Return one clip with all fields, its track and asset.",
-    description="Result {clip, trackId, trackIndex (0 = bottom), end, asset (media clips only)}.",
+    description=("Result {clip, trackId, trackIndex (0 = bottom), end, box (drawn rect, px), "
+                 "asset (media clips only)}."),
     params=obj({"clipId": ref()}, required=["clipId"]),
     activity=lambda p, r: f"Read clip {p['clipId']}",
 )
@@ -556,6 +585,7 @@ def get_clip(ctx, p):
     track, clip = find_clip(ctx.project, p["clipId"])
     result = {"clip": clip, "trackId": track["id"], "trackIndex": ctx.project["tracks"].index(track),
               "end": clip_end(clip)}
+    _with_box(ctx, clip, result)
     if "assetId" in clip:
         result["asset"] = find_asset(ctx.project, clip["assetId"])
     return result

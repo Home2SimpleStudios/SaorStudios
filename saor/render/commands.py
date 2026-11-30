@@ -66,8 +66,11 @@ FFmpeg lacks -> unsupported.""",
     activity=lambda p, r: f"Export {r.get('jobId')} ({p.get('format', 'mp4')}) -> {r.get('outputPath')}",
 )
 async def export_video(ctx, p):
-    job = await ctx.services.exporter.start(ctx.project, p)
-    return {"jobId": job["id"], "outputPath": job["outputPath"], "job": job}
+    job, warnings = await ctx.services.exporter.start(ctx.project, p)
+    result = {"jobId": job["id"], "outputPath": job["outputPath"], "job": job}
+    if warnings:
+        result["warnings"] = warnings
+    return result
 
 
 @command(

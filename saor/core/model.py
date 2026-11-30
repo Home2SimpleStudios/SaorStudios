@@ -94,7 +94,7 @@ FIELD_SCHEMAS = {
     # visual
     "x": num("Centre x (0 = left edge).", -100000, 100000),
     "y": num("Centre y (0 = top edge).", -100000, 100000),
-    "scale": num("1 = natural size (media fit inside the frame).", 0, 100),
+    "scale": num("1 = natural size: media fitted to the frame, not its pixel size.", 0, 100),
     "rotation": num("Degrees clockwise.", -36000, 36000),
     "opacity": num(None, 0, 1),
     "crop": obj({k: num(None, 0, 1) for k in ("left", "top", "right", "bottom")},
@@ -402,19 +402,24 @@ def validate_clip(project, clip):
     """Full check of one clip (types, ranges and cross-field rules). Raises invalid_params."""
     problems = validate(patch_schema(clip["type"]),
                         {k: clip[k] for k in EDITABLE_BY_TYPE[clip["type"]]}, f"clip {clip['id']}")
+    asset = find_asset(project, clip["assetId"]) if clip["type"] in SOURCE_TYPES else {}
+    # trimStart at or past the asset's end is the one problem to report: the zero duration follows from it.
+    past_end = asset.get("duration") is not None and clip["trimStart"] >= asset["duration"] - 1e-3
     if clip["start"] < 0:
         problems.append(f"start {clip['start']} must be >= 0")
-    if clip["duration"] < MIN_DURATION - EPS:
+    if clip["duration"] < MIN_DURATION - EPS and not past_end:
         problems.append(f"duration {clip['duration']} must be >= {MIN_DURATION}")
     if clip["type"] in SOURCE_TYPES:
-        asset = find_asset(project, clip["assetId"])
         lo, hi = SPEED_RANGE
         if not lo <= clip["speed"] <= hi:
             problems.append(f"speed {clip['speed']} must be within {lo}..{hi}")
         if clip["trimStart"] < 0:
             problems.append(f"trimStart {clip['trimStart']} must be >= 0")
         used = clip["trimStart"] + clip["duration"] * clip["speed"]
-        if asset.get("duration") is not None and used > asset["duration"] + 1e-3:
+        if past_end:
+            problems.append(f"trimStart {clip['trimStart']:g}s is at or past the end of the asset "
+                            f"({asset['duration']:g}s long)")
+        elif asset.get("duration") is not None and used > asset["duration"] + 1e-3:
             max_dur = (asset["duration"] - clip["trimStart"]) / clip["speed"]
             problems.append(f"trimStart + duration*speed = {used:.3f}s exceeds the asset length "
                             f"{asset['duration']:.3f}s (max duration here is {max_dur:.3f}s)")

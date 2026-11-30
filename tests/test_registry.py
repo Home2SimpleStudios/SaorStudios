@@ -6,7 +6,7 @@ import pytest
 from saor.core import commands  # noqa: F401  (registers core commands)
 from saor.core.errors import CommandError
 from saor.core.registry import REGISTRY, Registry, image_result
-from saor.core.schema import array, integer, num, obj, string
+from saor.core.schema import array, integer, num, obj, string, validate
 
 
 def make_registry():
@@ -47,6 +47,13 @@ def test_validation_messages(params, fragment):
         reg.validate_params(reg.get("set_level"), params)
     assert info.value.code == "invalid_params"
     assert fragment in info.value.message
+
+
+def test_validation_messages_use_json_spellings():
+    schema = obj({"kind": string("Kind.", enum=["a", None]), "flag": num("Flag.")}, required=["kind"])
+    problems = validate(schema, {"kind": "c", "flag": True}) + validate(schema, {"kind": [None, False]})
+    assert problems == ["params.kind: 'c' is not one of a, null", "params.flag: expected number, got true",
+                        "params.kind: expected string, got [null, false]"]
 
 
 def test_unknown_command_suggests_close_names():

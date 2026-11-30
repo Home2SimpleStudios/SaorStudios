@@ -17,7 +17,7 @@ They are imported directly, so a broken install fails loudly at startup.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Callable
 
 from . import mcp, media, render
 from .config import Config
@@ -47,6 +47,7 @@ class Services:
     media: MediaLibrary = None
     exporter: Exporter = None
     fonts: FontRegistry = None
+    text_size: Callable = None       # clip["text"] -> natural {width, height}; core uses it for `box`
     extensions: list = field(default_factory=list)
 
 

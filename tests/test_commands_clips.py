@@ -1,6 +1,7 @@
 import pytest
 
 from saor.core.model import validate_project
+from saor.render.text import layout
 from conftest import clip_of, expect_error, put_asset, track_of, undo_restores
 
 
@@ -24,7 +25,8 @@ async def test_add_text_with_style_position_and_id(store):
     r = await store.execute("add_text", {"content": "Hello\nworld", "x": 100, "y": 900, "id": "title",
                                          "start": 1, "duration": 3,
                                          "style": {"fontSize": 48, "background": {"color": "#ff0000"}}})
-    assert r == {"clipId": "title", "trackId": r["trackId"], "type": "text", "start": 1, "duration": 3}
+    assert {k: v for k, v in r.items() if k != "box"} == {
+        "clipId": "title", "trackId": r["trackId"], "type": "text", "start": 1, "duration": 3}
     clip = clip_of(store, "title")
     assert clip["text"]["content"] == "Hello\nworld" and clip["text"]["fontSize"] == 48
     assert clip["text"]["background"] == {"color": "#ff0000", "padding": 24, "radius": 12}
@@ -83,6 +85,51 @@ async def test_add_shape_defaults_per_kind(store):
     assert arrow["type"] == "shape" and clip_of(store, "arr")["name"] == "Shape"
     await expect_error(store, "invalid_params", "add_shape", {"kind": "star"}, "not one of")
     await expect_error(store, "invalid_params", "add_shape", {"kind": "rect", "width": 0}, "below the minimum")
+
+
+# ------------------------------------------------------------------ box (drawn rect)
+
+def image(store):
+    put_asset(store, kind="image", name="logo.png", width=400, height=200, duration=None, fps=None,
+              hasVideo=False, hasAudio=False)
+
+
+async def test_box_of_image_follows_scale_and_crop(store):
+    image(store)
+    r = await store.execute("add_clip", {"assetId": "asset_1", "id": "logo"})
+    assert r["box"] == {"left": 0, "top": 60, "width": 1920, "height": 960}      # fitted to the frame
+    r = await store.execute("update_clip", {"clipId": "logo", "patch": {"scale": 0.25, "x": 300}})
+    assert r == {"clipId": "logo", "box": {"left": 60, "top": 420, "width": 480, "height": 240}}
+    await store.execute("update_clip", {"clipId": "logo", "patch": {
+        "scale": 1, "x": 960, "crop": {"left": 0.25, "right": 0.25, "top": 0.1}}})
+    r = await store.execute("get_clip", {"clipId": "logo"})
+    assert r["box"] == {"left": 480, "top": 156, "width": 960, "height": 864}
+
+
+async def test_box_of_shape_uses_first_keyframe(store):
+    r = await store.execute("add_shape", {"kind": "rect", "width": 300, "height": 100, "x": 200, "y": 150,
+                                          "id": "s"})
+    assert r["box"] == {"left": 50, "top": 100, "width": 300, "height": 100}
+    await store.execute("set_keyframe", {"clipId": "s", "property": "x", "time": 1, "value": 500})
+    assert (await store.execute("get_clip", {"clipId": "s"}))["box"]["left"] == 350
+
+
+async def test_box_of_text_is_its_layout_centred_on_x_y(store):
+    r = await store.execute("add_text", {"content": "Title\nline two", "x": 400, "y": 300, "id": "t"})
+    lay = layout(clip_of(store, "t")["text"], store.services.fonts)
+    assert r["box"] == {"left": round(400 - lay["width"] / 2, 2), "top": round(300 - lay["height"] / 2, 2),
+                        "width": round(lay["width"], 2), "height": round(lay["height"], 2)}
+    assert lay["width"] > 0 and lay["height"] > 0
+
+
+async def test_no_box_without_a_known_size(store):
+    await video(store, type="audio", id="snd")
+    assert "box" not in await store.execute("get_clip", {"clipId": "snd"})
+    store.services.text_size = None                     # no render extension
+    assert "box" not in await text(store)
+    store.services = None                               # a store without services at all
+    r = await text(store, id="bare")
+    assert "box" not in r and "box" not in await store.execute("get_clip", {"clipId": "bare"})
 
 
 # ------------------------------------------------------------------ update_clip timing

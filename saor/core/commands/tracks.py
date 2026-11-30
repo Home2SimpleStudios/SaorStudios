@@ -13,7 +13,7 @@ from ..schema import ID_PATTERN, boolean, integer, obj, ref, string
     params=obj({
         "name": string("Default 'Track N'.", max_length=200),
         "index": integer("Stack position, 0 = bottom; default top.", minimum=0),
-        "id": string("Optional id for the new track (for batch).", pattern=ID_PATTERN),
+        "id": string("Optional id for the new track.", pattern=ID_PATTERN),
     }),
     mutates=True,
     activity=lambda p, r: f"Added track {r.get('trackId')}",

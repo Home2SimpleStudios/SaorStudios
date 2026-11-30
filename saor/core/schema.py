@@ -13,6 +13,7 @@ reader is often an AI agent that will retry with corrected params.
 """
 
 import copy
+import json
 import re
 
 ID_PATTERN = r"^[A-Za-z0-9_-]{1,64}$"
@@ -108,8 +109,13 @@ _PY_TYPES = {
 }
 
 
+def _json(value):
+    """A value as the agent sent it: JSON spelling (null, true, false), strings as they are."""
+    return value if isinstance(value, str) else json.dumps(value, default=repr)
+
+
 def _show(value):
-    text = repr(value) if not isinstance(value, str) else f"'{value}'"
+    text = f"'{value}'" if isinstance(value, str) else _json(value)
     return text if len(text) <= 60 else text[:57] + "..."
 
 
@@ -130,7 +136,7 @@ def _check(schema, value, path, errors):
     if value is None:
         return
     if "enum" in schema and value not in schema["enum"]:
-        errors.append(f"{path}: {_show(value)} is not one of {', '.join(map(str, schema['enum']))}")
+        errors.append(f"{path}: {_show(value)} is not one of {', '.join(map(_json, schema['enum']))}")
     if isinstance(value, (int, float)) and not isinstance(value, bool):
         lo, hi = schema.get("minimum"), schema.get("maximum")
         rng = f" (allowed range {lo if lo is not None else '-inf'}..{hi if hi is not None else 'inf'})"
