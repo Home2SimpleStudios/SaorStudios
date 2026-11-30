@@ -3,6 +3,7 @@
 import base64
 import contextlib
 import json
+import re
 from pathlib import Path
 
 import httpx2
@@ -17,7 +18,7 @@ from starlette.requests import Request
 from saor.app import build_services
 from saor.config import load_config
 from saor.core.registry import REGISTRY, image_result
-from saor.core.schema import num, obj
+from saor.core.schema import num, obj, validate
 from saor.mcp import transport_security
 from saor.mcp.server import GUIDE_PATH, INSTRUCTIONS
 from saor.server.app import create_app
@@ -185,6 +186,26 @@ async def test_get_guide_is_the_guide_as_written(app, store):
     assert result.structured_content is None
     assert "`get_guide`" in INSTRUCTIONS
     assert (store.activity[-1]["name"], store.activity[-1]["summary"]) == ("get_guide", "Read the agent guide")
+
+
+def test_guide_examples_match_the_command_schemas(services):
+    """Agents copy the guide's JSON calls, so each must name a real command with valid params.
+    Top-level calls are {"name", "arguments"}; calls inside batch are {"name", "params"}."""
+    guide, decoder, calls = GUIDE_PATH.read_text(encoding="utf-8"), json.JSONDecoder(), []
+    for block in re.findall(r"```json\n(.*?)```", guide, re.S):
+        i = 0
+        while block[i:].strip():                  # a block may hold several calls, one after another
+            value, i = decoder.raw_decode(block, len(block) - len(block[i:].lstrip()))
+            if "arguments" in value:              # skip example results such as {"placements": ...}
+                calls.append((value["name"], value["arguments"]))
+                calls += [(c["name"], c["params"]) for c in value["arguments"].get("commands", [])]
+    assert len(calls) > 20
+    for name, params in calls:
+        spec = REGISTRY.get(name)
+        assert spec, f"guide calls unknown command {name}"
+        assert validate(spec["params"], params) == [], (name, params)
+        if "props" in params:
+            assert validate(REGISTRY.get("update_clip")["params"]["properties"]["patch"], params["props"]) == []
 
 
 async def test_get_guide_over_the_command_api(store):

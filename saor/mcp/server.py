@@ -27,19 +27,26 @@ Every tool is an editor command; every project edit is undoable (`undo`, `redo`)
 Model: one current project = assets (imported media) + tracks + markers. Tracks are layers: index 0 is the BOTTOM,
 the last track is drawn on top. Each track holds non-overlapping clips. Clip types: video, audio, image (need an
 assetId), text, shape. Units: time in seconds (float); positions/sizes in project pixels, origin top-left, y down;
-a clip's x/y is its CENTRE (default: frame centre); rotation in degrees clockwise; colours '#rrggbb' or '#rrggbbaa';
-scale 1 = natural size (media is fitted into the frame). Keyframe times are seconds from the clip start.
+a clip's x/y is its CENTRE (default: frame centre); rotation in degrees clockwise; colours '#rrggbb' or '#rrggbbaa'.
+Keyframe times are seconds from the clip start.
+SCALE: 1 = media FITTED TO THE FRAME, not the file's pixel size. A 400x200 image is 1920 px wide at scale 1 in a
+1920x1080 project, so 200 px wide is scale 0.104167. Clip results (add_clip, add_text, add_shape, update_clip,
+get_clip) report the drawn `box` {left, top, width, height} in project px: size and place from it.
+
+The open project may hold the user's work. If it is empty, reuse it (`update_project` sets name and size); if not,
+start unrelated work with `new_project` and never resize or rename it unasked.
 
 Recommended loop:
 1. `get_timeline` - compact summary of the project, tracks, clips (with ids) and the GUI state. Start here.
 2. Edit. Prefer ONE `batch` for multi-step edits: it is atomic and a single undo step. Pass your own `id` to
-   creation commands (e.g. add_track/add_clip {"id": "title"}) so later commands in the same batch can refer to them.
+   creation commands (e.g. add_track/add_clip {"id": "title"}); ids are permanent, so any later command can use them.
 3. `render_frame` {time} returns a PNG of the composited frame - look at your work before moving on.
 4. `export_video` starts a background export and returns a jobId; poll `get_export_status` until status is done
-   (outputPath) or failed (error).
+   (outputPath) or failed (error). Leave out `outputPath` unless the user named a place.
 
 The user's GUI: `get_ui_state` tells you their playhead and selection (\"this clip\" usually means the selection);
 `set_playhead` and `select_clips` move their view to show what you changed.
+Results may carry `warnings`: the edit was made, but likely not as you meant. Always read them.
 Errors are written for you: they name what was wrong, the valid range or ids, and which command fixes it.
 Before your first multi-step edit, call `get_guide` once (or read the resource saor://guide): it is the data-model
 cheat-sheet with worked examples."""

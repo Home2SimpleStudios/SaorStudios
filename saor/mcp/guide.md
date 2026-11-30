@@ -12,8 +12,11 @@ Units and coordinates
 - Time: seconds (float). Keyframe times are seconds **from the clip start**.
 - Space: project pixels, origin top-left, y down. A clip's `x`, `y` is its
   **centre**; the default is the frame centre (`width/2`, `height/2`).
-- `scale` 1 = natural size: video/images are fitted inside the frame (aspect
-  kept), text is its laid-out box, shapes are `shape.width x shape.height`.
+- `scale` 1 = natural size. For video and images that is **fitted to the
+  frame** (aspect kept), not the file's pixel size: a 400x200 logo is 1920x960
+  at scale 1 in a 1920x1080 project. Text is its laid-out box, shapes are
+  `shape.width x shape.height`. For a wanted width, scale = wanted width /
+  width at scale 1; the `box` in clip results gives the drawn size.
 - `rotation` in degrees clockwise; `opacity` 0..1; colours `#rrggbb` or
   `#rrggbbaa`.
 
@@ -49,10 +52,12 @@ the other text fields; `null` clears a nullable object (`transitionIn`,
 
 ## Working loop
 
-1. `get_timeline` - ids, positions and the user's playhead/selection.
+1. `get_timeline` - ids, positions and the user's playhead/selection. Clips
+   also list any look and sound fields changed from the defaults (x, y,
+   scale, opacity, crop, effects, volume, audio fades, ...).
 2. Edit. Prefer one `batch` for several steps: atomic (all or nothing) and a
-   single undo step. Give new objects your own ids (`"id": "title"`) so later
-   commands in the batch can use them.
+   single undo step. Give new objects your own ids (`"id": "title"`); ids are
+   permanent, so later commands, in the batch or after it, can use them.
 3. `render_frame` {"time": t} - look at the result. Check one frame per change.
 4. `export_video` - returns a `jobId`; poll `get_export_status` until `done`
    (or `failed`, with the error).
@@ -61,10 +66,20 @@ Working with the user: `get_ui_state` gives their playhead and selection
 ("this clip" usually means the selection). `set_playhead` and `select_clips`
 show them what you changed. If you get something wrong, `undo`.
 
+Results of `add_clip`, `add_text`, `add_shape`, `update_clip` and `get_clip`
+carry `box` {left, top, width, height}: where a visual clip is drawn at its
+first frame, in project px (crop applied; rotation and transitions not). Size
+and place things from it. A result may also carry `warnings`: the edit was
+made, but likely not as you meant (e.g. a keyframe past the clip's end).
+Always read them. Batch results are snapshots taken as each command ran.
+
 Errors name the problem, the valid range or the existing ids, and the command
 that fixes it - read them and retry.
 
 ## Worked examples
+
+A top-level tool call is written `{"name", "arguments"}`, where the arguments
+are the tool's parameters; commands inside `batch` are `{"name", "params"}`.
 
 ### Title card over a dark background (first 4 s)
 
@@ -132,6 +147,71 @@ scaled to 30 % and moved to the corner (1920x1080 frame: the scaled video is
 Optional: a white frame behind it with `add_shape` (rect 588x336 on a track
 between the two), or `"crop"` to cut away the webcam's edges.
 
+### Logo in a corner at a set size
+
+A 400x200 logo `asset_logo`, 200 px wide, 40 px from the top-right corner of a
+1920x1080 frame. At scale 1 it is 1920 px wide, so scale = 200 / 1920 =
+0.104167; it is then 200x100, so its centre goes to 1920 - 40 - 100, 40 + 50:
+
+```json
+{"name": "add_clip", "arguments": {"assetId": "asset_logo", "start": 0, "duration": 10,
+                                   "props": {"scale": 0.104167, "x": 1780, "y": 90}}}
+```
+
+The result's `box` is {"left": 1680, "top": 40, "width": 200, "height": 100}.
+If you do not know the width at scale 1, add the clip without `scale`, read
+`box.width`, then `update_clip`.
+
+### Vertical short from landscape footage
+
+In an empty project (`new_project` if the open one holds the user's work), make
+the frame 1080x1920 and add the 1920x1080 footage:
+
+```json
+{"name": "update_project", "arguments": {"width": 1080, "height": 1920}}
+{"name": "add_clip", "arguments": {"id": "main", "assetId": "asset_interview", "start": 0, "duration": 20}}
+```
+
+At scale 1 it is fitted to the width: `box` {"left": 0, "top": 656.25,
+"width": 1080, "height": 607.5}. To fill the frame, scale = max(frameWidth /
+box.width, frameHeight / box.height) with that box: 1920 / 607.5 = 3.1605,
+rounded up:
+
+```json
+{"name": "update_clip", "arguments": {"clipId": "main", "patch": {"scale": 3.161}}}
+```
+
+Now `box` is {"left": -1166.94, "top": -0.15, "width": 3413.88, "height":
+1920.31}. A higher `x` shows more of the picture's left side; the frame stays
+covered while box.left <= 0 and box.left + box.width >= 1080 (here x from -626
+to 1706). Render across the clip: the subject may move.
+
+### A level or a look that changes part-way through
+
+Volume and effects cannot be keyframed. Use two clips of the same source
+instead: for a hard step, back to back on one track, the second with
+`trimStart` at the source time where the first ends (`split_clip` at the change
+does this for a clip already placed), each with its own `volume` or `effects`.
+For a gradual change, overlap them on two tracks by the ramp length and fade
+across. Music at 60 % that drops to 15 % between 5 and 6 s:
+
+```json
+{"name": "batch", "arguments": {"commands": [
+  {"name": "add_track", "params": {"id": "music"}},
+  {"name": "add_clip", "params": {"id": "music-loud", "assetId": "asset_music", "trackId": "music", "start": 0,
+                                  "duration": 6, "props": {"volume": 0.6, "audioFadeOut": 1}}},
+  {"name": "add_track", "params": {"id": "music-2"}},
+  {"name": "add_clip", "params": {"id": "music-low", "assetId": "asset_music", "trackId": "music-2", "start": 5,
+                                  "duration": 15, "trimStart": 5, "props": {"volume": 0.15, "audioFadeIn": 1}}}
+]}}
+```
+
+A look works the same way: to turn the picture black and white from 14 to 15 s,
+lay a copy (`start` 14, `trimStart` 14) on the track above with `"effects":
+{"saturation": 0}`, `"muted": true` (so the sound is not doubled) and a 1 s
+fade `transitionIn`. `render_frame` shows the picture only: you cannot hear the
+result, so tell the user the levels were set but not listened to.
+
 ### Captions / lower thirds
 
 `add_text` with `"y"` near the bottom and a background box:
@@ -171,15 +251,18 @@ where it sat on the page (page px = project px):
                 {"assetId": "asset_c41d5e09", "name": "role", "props": {"x": 207.25, "y": 951.75, "scale": 0.09714}}]}
 ```
 
-One track per layer (later tracks are on top), then animate. The bar slides
-in, the name rises into place while it fades in, the role fades in last:
+One track per layer (later tracks are on top), then animate. The bar moves in
+from the left edge, the name rises into place while it fades in, the role
+fades in last. The bar's `box` is 753 px wide, so at x -380 it is just off the
+left edge:
 
 ```json
 {"name": "batch", "arguments": {"commands": [
   {"name": "add_track", "params": {"id": "lt-bar"}},
   {"name": "add_clip", "params": {"id": "bar", "assetId": "asset_3f2a9c1d", "trackId": "lt-bar", "start": 3,
                                   "duration": 5, "props": {"x": 401.5, "y": 932.5, "scale": 0.39219}}},
-  {"name": "set_transition", "params": {"clipId": "bar", "which": "in", "type": "slide-right", "duration": 0.5}},
+  {"name": "set_keyframe", "params": {"clipId": "bar", "property": "x", "time": 0, "value": -380, "easing": "easeOut"}},
+  {"name": "set_keyframe", "params": {"clipId": "bar", "property": "x", "time": 0.5, "value": 401.5}},
   {"name": "add_track", "params": {"id": "lt-name"}},
   {"name": "add_clip", "params": {"id": "name", "assetId": "asset_77b0e2aa", "trackId": "lt-name", "start": 3.3,
                                   "duration": 4.7, "props": {"x": 212, "y": 903, "scale": 0.10312}}},
@@ -195,6 +278,9 @@ in, the name rises into place while it fades in, the role fades in last:
 
 A keyframed property ignores its base value, so build keyframes from the
 returned numbers: to pop a layer to 110 %, key `scale` at 1.1 x its `props.scale`.
+A slide transition moves a clip a full frame width or height (`slide-right`
+enters from the left and leaves to the right), so it suits full-frame clips; a
+small element like this bar would be off-screen for most of it.
 
 A moving background or overlay is a video. CSS animations, transitions and SVG
 animations are stepped to each frame's time automatically; anything driven by
@@ -226,10 +312,12 @@ to back. Because every frame is a function of page time, the cuts do not show.
   timeline on a free track.
 - Cut with `split_clip`, shorten with `trim_clip`, remove gaps with
   `remove_clips` {"ripple": true}.
-- `get_clip` returns every field of one clip; `get_project` the whole document.
+- `get_clip` returns every field of one clip and its `box`; `get_project` the
+  whole document.
 - `play` / `pause` drive the GUI preview; they do not affect the project.
 - `list_fonts` lists the font families for `text.fontFamily` (unknown names
   fall back to Inter).
 - Exports go to the workspace `exports` folder unless you give `outputPath`;
-  `export_video` accepts `start`/`end` for a range and `format` mp4, webm or
-  gif. `cancel_export` stops a running export.
+  leave it out unless the user named a place. `export_video` accepts
+  `start`/`end` for a range (an `end` past the timeline is cut to its end) and
+  `format` mp4, webm or gif. `cancel_export` stops a running export.
