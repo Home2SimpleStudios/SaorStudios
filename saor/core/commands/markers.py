@@ -25,7 +25,7 @@ def _sort(project):
         "time": num("Timeline seconds.", 0, 1_000_000),
         "label": string("Short text.", max_length=200, default=""),
         "color": hex_color("'#rrggbb' or '#rrggbbaa'.", default="#f5a524"),
-        "id": string("Optional id for the new marker (for batch).", pattern=ID_PATTERN),
+        "id": string("Optional id for the new marker.", pattern=ID_PATTERN),
     }, required=["time"]),
     mutates=True,
     activity=lambda p, r: f"Marker \"{p['label']}\" at {p['time']:g}s",

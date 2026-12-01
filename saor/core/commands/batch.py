@@ -9,6 +9,7 @@ import; they are simply not referenced).
 """
 
 import contextlib
+import copy
 
 from ..errors import CommandError
 from ..registry import command
@@ -56,5 +57,6 @@ async def batch(ctx, p):
     staged, results = ctx.prepared, []
     for i, item in enumerate(p["commands"]):
         with _blame(i, item):
-            results.append(await ctx.store.run_nested(ctx, item["name"], item.get("params") or {}, staged[i]))
+            result = await ctx.store.run_nested(ctx, item["name"], item.get("params") or {}, staged[i])
+        results.append(copy.deepcopy(result))   # a snapshot: later commands may change live objects it holds
     return {"results": results}

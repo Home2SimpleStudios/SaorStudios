@@ -56,7 +56,8 @@ class Exporter:
     # ------------------------------------------------------------ public
 
     async def start(self, project, options):
-        """Validate, snapshot the project, create the job and start the worker. Returns the job dict."""
+        """Validate, snapshot the project, create the job and start the worker.
+        Returns the job dict and a list of warnings (a range end past the timeline is cut to it)."""
         project = copy.deepcopy(project)
         fmt = options.get("format", "mp4")
         spec = FORMATS[fmt]
@@ -71,6 +72,14 @@ class Exporter:
             raise CommandError("invalid_params", f"GIF exports allow at most 30 fps (got {fps:g}).")
         if duration <= 0:
             raise CommandError("invalid_state", "The timeline is empty; add clips before exporting.")
+        if start >= duration - timing.EPS:
+            raise CommandError("invalid_state", f"Nothing to export: start {start:g}s is at or after the end of "
+                                                f"the timeline ({duration:g}s long).")
+        warnings = []
+        if end > duration + timing.EPS:
+            warnings.append(f"end {end:g}s is past the end of the timeline ({duration:g}s long); "
+                            f"the export ends at {duration:g}s")
+            end = duration
         if timing.frame_count(end - start, fps) < 1:
             raise CommandError("invalid_state", f"Nothing to export: the range {start:g}s-{end:g}s is empty "
                                                 f"(the timeline is {duration:g}s long).")
@@ -93,7 +102,7 @@ class Exporter:
         except BaseException:
             _remove(path)   # the name was reserved above; do not leave an empty file behind
             raise
-        return dict(job)
+        return dict(job), warnings
 
     def status(self, job_id):
         return dict(self._export_job(job_id))

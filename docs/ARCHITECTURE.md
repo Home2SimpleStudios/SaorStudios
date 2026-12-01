@@ -187,7 +187,7 @@ section restates them.
 `<prefix>_<8 hex>`: `proj_`, `asset_`, `track_`, `clip_`, `marker_`; jobs are
 `job_<n>`. Creation commands accept an optional caller-chosen `id` (pattern
 `^[A-Za-z0-9_-]{1,64}$`, unique in the project) so a `batch` can refer to
-objects it creates.
+objects it creates. Ids are permanent: later commands can use them too.
 
 ### 4.2 Project
 
@@ -287,7 +287,7 @@ Flat dict; which groups exist depends on `type`:
 | trimStart | ≥0 s | 0 | source seconds skipped |
 | speed | 0.1..10 | 1 | playback rate, pitch preserved. Source time at timeline t: `trimStart + (t - start) * speed`. Invariant: `trimStart + duration*speed ≤ asset.duration` (+1 ms tolerance) |
 | x, y | ±100000 | canvas centre (width/2, height/2) | centre of the clip in project px |
-| scale | 0..100 | 1 | 1 = natural size (5.6) |
+| scale | 0..100 | 1 | 1 = natural size (5.6): media fitted to the frame, not its pixel size |
 | rotation | ±36000° | 0 | clockwise about the centre |
 | opacity | 0..1 | 1 | |
 | crop | {left,top,right,bottom} each 0..1, left+right<1, top+bottom<1 | all 0 | fractions of the source hidden at each edge; masks only, does not move or re-fit |
@@ -466,6 +466,16 @@ Size at scale = 1:
 - shape: `(shape.width, shape.height)`.
 
 Natural size never depends on crop.
+
+Commands get it from `known_natural_size(ctx, clip)` (`core/commands/clips.py`),
+which returns None when it is not known (audio, media without a size). Text
+size needs fonts and Pillow, which the core does not import (section 3), so
+`render.setup` attaches `services.text_size(clip["text"]) -> {width, height}`
+(from `render/text.layout`); without the render extension text has no known
+size. Clip results use it for `box`: the visible drawn rect at clip time 0, in
+project px, `{left, top, width, height}` rounded to 0.01. It is `drawn_rect`
+of the natural size with x, y, scale at their (keyframed) values at local time
+0, narrowed by `crop_rect`; rotation, transitions and effects are not applied.
 
 ### 5.7 Geometry and order of operations
 
@@ -718,6 +728,9 @@ probes) run before the store lock is taken; the handlers then run under the
 lock. Files staged by an earlier nested `prepare` stay on disk, unreferenced,
 if a later command fails (as after an undone import). Errors name the
 failing index: `batch command 2 (update_clip) failed: … No changes were applied.`
+Each nested result is deep-copied as it is returned, so it is a snapshot of
+that moment (a `set_keyframe` result does not show keyframes added later in
+the batch).
 
 **revision** is a per-server-session counter (starts at 0 on server start,
 +1 per committed mutation, including undo/redo/project switches). Clients treat
@@ -806,7 +819,7 @@ authoritative list is `GET /api/commands` (or the MCP tool list); each entry's
    "markers": [{"id": "marker_1", "time": 5, "label": "cut here"}],
    "ui": {"playhead": 3.2, "selection": ["clip_1"], "playing": false}}
   ```
-  `label` = text content (first 60 chars) for text, `kind` for shapes, name otherwise. Tracks listed bottom (index 0) to top.
+  `label` = text content (first 60 chars) for text, `kind` for shapes, name otherwise. Tracks listed bottom (index 0) to top. A clip also carries each look field (visual clips: x, y, scale, rotation, opacity, crop, effects) and sound field (video/audio: volume, muted, audioFadeIn, audioFadeOut) whose value differs from a new clip's default; for `effects` only the changed keys. An untouched clip carries none (e.g. `"volume": 0.6, "effects": {"saturation": 0}`).
 
 ### Assets — `media/commands.py`
 
@@ -825,11 +838,11 @@ authoritative list is `GET /api/commands` (or the MCP tool list); each entry's
 
 ### Clips — `core/commands/clips.py`
 
-- `add_clip` M — `{type?, assetId?, trackId?, start?, duration?, trimStart?, id?, props?}` → `{clipId, trackId, type, start, duration}`. Type inferred from the asset (a video asset may also make an `audio` clip). Placement: with trackId → that track, start defaults to its end; without → start defaults to the timeline end, on the topmost unlocked free track, else a new track on top. `props` = an `update_clip` patch.
-- `add_text` M — `{content, start?, duration?, trackId?, x?, y?, id?, style?: <text fields patch>}` → like add_clip.
+- `add_clip` M — `{type?, assetId?, trackId?, start?, duration?, trimStart?, id?, props?}` → `{clipId, trackId, type, start, duration, box?}`. Type inferred from the asset (a video asset may also make an `audio` clip). Placement: with trackId → that track, start defaults to its end; without → start defaults to the timeline end, on the topmost unlocked free track, else a new track on top. `props` = an `update_clip` patch. `box` = the drawn rect (5.6), present when the natural size is known (not for audio).
+- `add_text` M — `{content, start?, duration?, trackId?, x?, y?, id?, style?: <text fields patch>}` → like add_clip (`box` when `services.text_size` is set, which the render extension does).
 - `add_shape` M — `{kind, start?, duration?, trackId?, x?, y?, width?, height?, fill?, stroke?, strokeWidth?, radius?, id?}` → like add_clip. Line/arrow defaults per 4.5.
-- `update_clip` M — `{clipId, patch}` → `{clipId, warnings?}`. Deep merge (4.8). Warns when a keyframed property's base value is set (use `set_keyframe`). Use `coalesce` for scrubbing. Timing fields in the patch are raw: `start`/`duration` move or resize in place (any clip), `trimStart`/`speed` keep the duration within the asset (video/audio); overlaps are re-checked, the asset invariant is enforced, and transitions/fades that no longer fit are shortened. `trim_clip` and `set_clip_speed` have editor semantics.
-- `get_clip` R — `{clipId}` → `{clip, trackId, trackIndex, end, asset?}`.
+- `update_clip` M — `{clipId, patch}` → `{clipId, warnings?, box?}`. Deep merge (4.8). Warns when a keyframed property's base value is set (use `set_keyframe`). Use `coalesce` for scrubbing. Timing fields in the patch are raw: `start`/`duration` move or resize in place (any clip), `trimStart`/`speed` keep the duration within the asset (video/audio); overlaps are re-checked, the asset invariant is enforced, and transitions/fades that no longer fit are shortened. `trim_clip` and `set_clip_speed` have editor semantics.
+- `get_clip` R — `{clipId}` → `{clip, trackId, trackIndex, end, box?, asset?}`.
 - `move_clip` M — `{clipId, start?, trackId?}` (one required) → `{clipId, trackId, start}`. Overlap → conflict with free ranges.
 - `move_clips` M — `{moves: [{clipId, start?, trackId?}] (1..500)}` → `{moved: [{clipId, trackId, start}]}`. All or nothing; overlaps are checked against the final arrangement only, so swaps and multi-clip drags work.
 - `trim_clip` M — `{clipId, start?, end?}` new timeline edges → `{clipId, start, duration, trimStart}`. Moving the start of a video/audio clip changes `trimStart` by Δ·speed (must stay ≥0) and shifts keyframes by −Δ so animation stays put on the timeline; the end is limited by the asset (`max end` in the error). Transitions/fades longer than the new duration are clamped.
@@ -841,10 +854,10 @@ authoritative list is `GET /api/commands` (or the MCP tool list); each entry's
 
 ### Animation — `core/commands/animation.py`
 
-- `set_keyframe` M — `{clipId, property (x|y|scale|rotation|opacity), time (clip-local s), value, easing="linear"}` → `{clipId, property, keyframes}`. Replaces a keyframe within 1e-6 s. Value range = property range.
+- `set_keyframe` M — `{clipId, property (x|y|scale|rotation|opacity), time (clip-local s), value, easing="linear"}` → `{clipId, property, keyframes, warnings?}`. Replaces a keyframe within 1e-6 s. Value range = property range. A time past the clip's duration is accepted (playback never reaches it) with a warning that keyframe times count from the clip's start and how to convert a timeline time.
 - `remove_keyframe` M — `{clipId, property, time}` → `{clipId, property, keyframes}`. None at that time → not_found listing the times.
 - `clear_keyframes` M — `{clipId, property?}` → `{clipId, cleared: [props]}`. The base value applies again.
-- `add_zoom` M — zoom-and-pan on a visual clip (typically a screen recording): `{clipId, start (timeline s), duration (s held zoomed, ramps included), scale (zoom factor, 1.05..20), focusX, focusY (project px of the point to zoom into), rampDuration=0.6, easing="easeInOut", zoomOut=true}` → `{clipId, keyframes: {scale, x, y}}`. Maths: with the resolved state `(x0, y0, s0)` at the zoom start, target `s1 = s0·scale`, `x1 = W/2 + (x0 − focusX)·scale`, `y1 = H/2 + (y0 − focusY)·scale` (the focus point moves to the frame centre); then, if the drawn rect covered the frame before, clamp x1 to `[W − w1/2, w1/2]` and y1 to `[H − h1/2, h1/2]` (no empty edges), with `w1, h1` the new drawn size. Writes keyframes (clip-local `a = start − clip.start`): at `a` the current values (easing = given), at `a + ramp` the targets (linear), and if zoomOut at `a + duration − ramp` the targets (easing) and at `a + duration` the original values; existing x/y/scale keyframes inside `[a, a + duration]` are replaced. Range outside the clip → invalid_params.
+- `add_zoom` M — zoom-and-pan on a visual clip (typically a screen recording): `{clipId, start (timeline s), duration (s held zoomed, ramps included), scale (zoom factor, 1.05..20), focusX, focusY (project px of the point to zoom into), rampDuration=0.6, easing="easeInOut", zoomOut=true}` → `{clipId, keyframes: {scale, x, y}}`. Maths: with the resolved state `(x0, y0, s0)` at the zoom start, target `s1 = s0·scale`, `x1 = W/2 + (x0 − focusX)·scale`, `y1 = H/2 + (y0 − focusY)·scale` (the focus point moves to the frame centre); then, if the natural size is known (`known_natural_size`, 5.6: media, shapes, and text when the render extension is loaded) and the drawn rect covered the frame before, clamp x1 to `[W − w1/2, w1/2]` and y1 to `[H − h1/2, h1/2]` (no empty edges), with `w1, h1` the new drawn size. Writes keyframes (clip-local `a = start − clip.start`): at `a` the current values (easing = given), at `a + ramp` the targets (linear), and if zoomOut at `a + duration − ramp` the targets (easing) and at `a + duration` the original values; existing x/y/scale keyframes inside `[a, a + duration]` are replaced. Range outside the clip → invalid_params.
 - `set_transition` M — `{clipId, which (in|out|both), type (or null to remove), duration=0.5}` → `{clipId, transitionIn, transitionOut}`.
 
 ### Markers — `core/commands/markers.py`
@@ -870,7 +883,7 @@ authoritative list is `GET /api/commands` (or the MCP tool list); each entry's
 ### Render — `render/commands.py`
 
 - `render_frame` R — `{time, width=960 (16..3840; height keeps the aspect, even)}` → `image_result(png, time, width, height)`. Uses the same FFmpeg pipeline as export, in a worker thread. This is how an agent sees the edit. A missing media file in use at that time → invalid_state.
-- `export_video` S — `{format="mp4"|"webm"|"gif", width? (default project width, even; height keeps the aspect), fps? (default project fps; gif default 15, max 30), quality="high"|"medium"|"low", start=0, end? (default duration), outputPath? (absolute; default `<workspace>/exports/<name>-<YYYYmmdd-HHMMSS>.<ext>`), includeAudio=true}` → `{jobId, outputPath}`. Snapshots the project at start, so editing can continue. An existing file is never overwritten (a numeric suffix is added). mp4 = H.264 (yuv420p, BT.709, CRF 18/23/28, preset medium) + AAC 192k, `+faststart`; webm = VP9 (CRF 28/33/40, `-b:v 0`) + Opus 160k; gif = palettegen/paletteuse, no audio. Empty range → invalid_state; missing media → invalid_state naming the asset; encoder missing from this FFmpeg → unsupported.
+- `export_video` S — `{format="mp4"|"webm"|"gif", width? (default project width, even; height keeps the aspect), fps? (default project fps; gif default 15, max 30), quality="high"|"medium"|"low", start=0, end? (default duration), outputPath? (absolute; default `<workspace>/exports/<name>-<YYYYmmdd-HHMMSS>.<ext>`), includeAudio=true}` → `{jobId, outputPath, job, warnings?}`. Range: `start` at or after the end of the timeline → invalid_state; an `end` past it is cut to the timeline's end with a warning. Snapshots the project at start, so editing can continue. An existing file is never overwritten (a numeric suffix is added). mp4 = H.264 (yuv420p, BT.709, CRF 18/23/28, preset medium) + AAC 192k, `+faststart`; webm = VP9 (CRF 28/33/40, `-b:v 0`) + Opus 160k; gif = palettegen/paletteuse, no audio. Empty range → invalid_state; missing media → invalid_state naming the asset; encoder missing from this FFmpeg → unsupported.
 - `get_export_status` R — `{jobId}` → `{job}`.
 - `cancel_export` S — `{jobId}` → `{job}` (status `cancelled`; partial file removed). Already finished → invalid_state.
 - `list_exports` R — `{}` → `{jobs}` (kind export, newest first, this server session).
@@ -1117,6 +1130,7 @@ class Services:
     media      # media.library.MediaLibrary   (set by media.setup)
     exporter   # render.export.Exporter       (set by render.setup)
     fonts      # render.fonts.FontRegistry    (set by render.setup)
+    text_size  # clip["text"] -> {width, height} natural size (set by render.setup; used for `box`, 5.6)
     extensions # the EXTENSIONS modules, in setup order
 
 EXTENSIONS = (media, render, mcp)   # imported directly; a broken install fails at startup
@@ -1225,7 +1239,8 @@ stopping it, and Pillow work on screenshots, run in worker threads.
 ### 9.6 Render — `saor/render/`
 
 ```python
-render/__init__.py  setup(services): services.fonts = FontRegistry(); services.exporter = Exporter(services); import commands
+render/__init__.py  setup(services): services.fonts = FontRegistry(); services.exporter = Exporter(services);
+                        services.text_size = text size from layout(text, fonts); import commands
                     mount(app, services): include routes (frame, export download, font list, font files);
                         returns a context that calls exporter.shutdown() on exit
 render/fonts.py     class FontRegistry: list() -> /api/fonts shape; resolve(family, weight, italic) -> Path (5.9);
@@ -1237,7 +1252,7 @@ render/expr.py      FFmpeg expressions of keyframes, easing and transitions (mir
 render/graph.py     build_graph(project, start, end, width, fps, include_audio, tmpdir, fonts=None, out_filter="null")
                         -> ffmpeg argv (filter graph written to a file in tmpdir)
 render/frame.py     render_frame(project, time, width=None, fonts=None) -> PNG bytes
-render/export.py    class Exporter: async start(project, options) -> job; status(job_id);
+render/export.py    class Exporter: async start(project, options) -> (job, warnings); status(job_id);
                         cancel(job_id, message=...)   # kills FFmpeg; the worker removes the partial file
                         list(); async shutdown()      # cancel unfinished exports, join workers, remove partial files
                     # ffmpeg with -progress pipe:1 in a worker thread; job updates hop onto the event loop
@@ -1274,9 +1289,11 @@ mcp/guide.md      the agent guide: the saor://guide resource and the get_guide r
   image. A `markdown_result` → one TextContent holding the document, no
   `structuredContent`. `CommandError` → `isError=True` with
   `"<code>: <message>"` and the details.
-- `instructions`: a short workflow guide sent on connect (get_timeline → edit
-  with batch → render_frame to check → export_video → get_export_status),
-  ending with a pointer to `get_guide`.
+- `instructions`: a short briefing sent on connect: the data model and units
+  (with what scale 1 means and the `box` in results), when to reuse the open
+  project and when to make a new one, the workflow (get_timeline → edit with batch → render_frame to
+  check → export_video → get_export_status), `warnings`, and a pointer to
+  `get_guide`.
 - `stdio.py`: forwards tools, resources, instructions and results from the HTTP
   endpoint; auto-starts the server as described in section 2. Only MCP protocol
   goes to stdout; human messages go to stderr.

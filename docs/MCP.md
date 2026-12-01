@@ -13,11 +13,12 @@ can do — the GUI and the agent call the same commands.
   parameters (ranges, enums, defaults) and the hints `readOnlyHint` /
   `destructiveHint`.
 - **Instructions** — a short operating guide sent when a client connects
-  (units, coordinates, track order, the recommended loop).
+  (units, coordinates, what scale 1 means, track order, the recommended loop).
 - **The agent guide** — the `get_guide` tool returns a longer guide as
   Markdown: data-model cheat-sheet and worked examples (title card,
-  zoom-and-pan, cross-dissolve, picture-in-picture, lower thirds, graphics
-  from HTML). It is a tool because many clients give the model the tools
+  zoom-and-pan, cross-dissolve, picture-in-picture, a logo at a set size, a
+  vertical short from landscape footage, levels and looks that change
+  part-way, lower thirds, graphics from HTML). It is a tool because many clients give the model the tools
   but never show it resources.
 - **Resources**
   - `saor://project` — the full current project document (JSON).
@@ -144,17 +145,33 @@ Your client's tool list is authoritative; this table is a map.
    multi-step edit.
 2. **Look** — `get_timeline` gives the project settings, assets, tracks (index
    0 = bottom layer) with their clips and ids, markers, and the user's playhead
-   and selection.
+   and selection. Each clip also lists the look and sound fields that differ
+   from the defaults (position, scale, opacity, crop, effects, volume, fades).
 3. **Edit** — prefer one `batch` per logical change: it is all-or-nothing and
-   one undo step. Give new tracks/clips your own ids (`"id": "title"`) so later
-   commands in the same batch can refer to them.
-4. **Check** — `render_frame {"time": t}` and look at the picture.
+   one undo step. Give new tracks/clips your own ids (`"id": "title"`); ids are
+   permanent, so later commands, in the batch or after it, can refer to them.
+   Each result in a batch is a snapshot taken when that command ran.
+4. **Check** — `render_frame {"time": t}` and look at the picture. It shows
+   picture only; levels cannot be checked this way.
 5. **Show the user** — `set_playhead` / `select_clips` move the GUI to what
    you changed.
 6. **Export** — `export_video` returns a `jobId`; poll `get_export_status`
    until `status` is `done` (the job has `outputPath`) or `failed` (the job has `error`);
    `cancel_export` stops it. Without `outputPath` the file goes to the
-   workspace's `exports` folder.
+   workspace's `exports` folder. A range `end` past the timeline is cut to its
+   end (with a warning); a `start` at or after the end is `invalid_state`.
+
+Scale 1 is the natural size, which for video and images means fitted to the
+frame, not the file's pixel size: a 400x200 image is 1920 px wide at scale 1
+in a 1920x1080 project. So the agent does not have to guess sizes, `add_clip`,
+`add_text`, `add_shape`, `update_clip` and `get_clip` return `box`
+{left, top, width, height}: the rectangle the clip is drawn in at its first
+frame, in project pixels, with crop applied (rotation and transitions are not).
+
+Results may carry `warnings` when a call succeeded but probably did not do
+what was meant: `set_keyframe` with a time past the clip's end (keyframe times
+count from the clip's start), `update_clip` setting a keyframed property's base
+value, `export_video` with a range cut to the timeline.
 
 Errors come back as tool results with `isError: true`, written so the agent
 can correct itself, e.g.

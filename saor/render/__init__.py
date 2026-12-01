@@ -8,13 +8,20 @@ import contextlib
 
 
 def setup(services):
-    """Attach `services.fonts` and `services.exporter`, and register the render commands."""
+    """Attach `services.fonts`, `services.exporter` and `services.text_size`; register the render commands."""
     from . import commands  # noqa: F401  (registers the commands on first import)
     from .export import Exporter
     from .fonts import FontRegistry
+    from .text import layout
 
     services.fonts = FontRegistry()
     services.exporter = Exporter(services)
+
+    def text_size(text):
+        lay = layout(text, services.fonts)
+        return {"width": lay["width"], "height": lay["height"]}
+
+    services.text_size = text_size
 
 
 def mount(app, services):

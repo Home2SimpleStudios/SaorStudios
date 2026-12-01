@@ -30,6 +30,27 @@ async def test_set_keyframe_sorts_and_replaces(store):
     assert clip_of(store, "s")["keyframes"]["opacity"] == [kf(9, 0)]
 
 
+async def test_set_keyframe_warns_about_a_time_past_the_clip_end(store):
+    await shape(store, start=6, duration=5)                          # timeline 6-11 s
+    r = await store.execute("set_keyframe", {"clipId": "s", "property": "x", "time": 11, "value": 1})
+    assert r["keyframes"] == [kf(11, 1)]                             # still accepted
+    (warning,) = r["warnings"]
+    assert "time 11s" in warning and "5s long" in warning and "clip's start" in warning and "6s" in warning
+    for t in (0, 5, 5.0000001):                                      # inside the clip (EPS tolerance): no warning
+        r = await store.execute("set_keyframe", {"clipId": "s", "property": "y", "time": t, "value": 1})
+        assert "warnings" not in r
+
+
+async def test_batch_results_are_snapshots(store):
+    await shape(store)
+    r = await store.execute("batch", {"commands": [
+        {"name": "set_keyframe", "params": {"clipId": "s", "property": "x", "time": 0, "value": 0}},
+        {"name": "set_keyframe", "params": {"clipId": "s", "property": "x", "time": 1, "value": 10}},
+    ]})
+    assert r["results"][0]["keyframes"] == [kf(0, 0)]
+    assert r["results"][1]["keyframes"] == [kf(0, 0), kf(1, 10)]
+
+
 async def test_set_keyframe_errors(store):
     await shape(store)
     await expect_error(store, "invalid_params", "set_keyframe",

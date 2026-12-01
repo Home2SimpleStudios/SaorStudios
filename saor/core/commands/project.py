@@ -5,8 +5,8 @@ import shutil
 from collections import Counter
 
 from ..errors import CommandError, not_found
-from ..model import (PROJECT_SETTINGS, SOURCE_TYPES, VISUAL_TYPES, clip_end, iter_clips, new_project,
-                     now_iso, project_duration, rescale_project)
+from ..model import (AUDIO_TYPES, PROJECT_SETTINGS, SOURCE_TYPES, VISUAL_TYPES, clip_end, iter_clips, new_clip,
+                     new_project, now_iso, project_duration, rescale_project)
 from ..registry import command
 from ..schema import obj, ref
 
@@ -153,7 +153,12 @@ def rename_project(ctx, p):
     return {"projectId": p["projectId"], "name": p["name"]}
 
 
-def _clip_summary(clip):
+LOOK = ("x", "y", "scale", "rotation", "opacity", "crop", "effects")
+SOUND = ("volume", "muted", "audioFadeIn", "audioFadeOut")
+STUB_ASSET = {"id": "", "name": "", "duration": 0.0}     # new_clip needs one for media types
+
+
+def _clip_summary(clip, project):
     out = {"id": clip["id"], "type": clip["type"], "name": clip["name"], "start": clip["start"],
            "end": clip_end(clip), "duration": clip["duration"]}
     if "assetId" in clip:
@@ -166,6 +171,12 @@ def _clip_summary(clip):
         out["animated"] = sorted(k for k, frames in clip["keyframes"].items() if frames)
         out["transitionIn"] = clip["transitionIn"]["type"] if clip["transitionIn"] else None
         out["transitionOut"] = clip["transitionOut"]["type"] if clip["transitionOut"] else None
+    default = new_clip(project, clip["type"], STUB_ASSET)
+    keys = (LOOK if clip["type"] in VISUAL_TYPES else ()) + (SOUND if clip["type"] in AUDIO_TYPES else ())
+    for key in keys:
+        if clip[key] != default[key]:
+            out[key] = ({k: v for k, v in clip[key].items() if v != default[key][k]} if key == "effects"
+                        else clip[key])
     return out
 
 
@@ -175,8 +186,8 @@ def _clip_summary(clip):
     description="""
 Best first call. Tracks bottom (index 0) to top. Clips carry start/end/
 duration (s), label (text, shape kind or name), animated (keyframed props),
-transition types; assets carry usedBy; ui = GUI playhead/selection. Every
-field of one clip: get_clip.""",
+transition types, non-default look/sound fields; assets carry usedBy; ui =
+GUI playhead/selection. Every field of one clip: get_clip.""",
     params=obj({}),
     activity=lambda p, r: "Read timeline",
 )
@@ -189,7 +200,7 @@ def get_timeline(ctx, p):
         "assets": [{**{k: a.get(k) for k in ("id", "kind", "name", "duration", "width", "height")},
                     "usedBy": used[a["id"]]} for a in project["assets"]],
         "tracks": [{**{k: t[k] for k in ("id", "name", "muted", "hidden", "locked")}, "index": i,
-                    "clips": [_clip_summary(c) for c in t["clips"]]}
+                    "clips": [_clip_summary(c, project) for c in t["clips"]]}
                    for i, t in enumerate(project["tracks"])],
         "markers": [{k: m[k] for k in ("id", "time", "label")} for m in project["markers"]],
         "ui": dict(ctx.store.ui),

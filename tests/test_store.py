@@ -207,6 +207,16 @@ async def test_asset_clip_timing(store):
     assert "can make video or audio clips" in info.value.message
 
 
+async def test_trim_start_past_the_asset_end_is_one_clear_problem(store):
+    put_asset(store, duration=20.0)
+    with pytest.raises(CommandError) as info:
+        await store.execute("add_clip", {"assetId": "asset_1", "start": 50, "trimStart": 25})
+    assert info.value.message == "trimStart 25s is at or past the end of the asset (20s long)"
+    with pytest.raises(CommandError) as info:     # inside the asset but too long: the message keeps the max
+        await store.execute("add_clip", {"assetId": "asset_1", "trimStart": 5, "duration": 18})
+    assert "exceeds the asset length 20.000s (max duration here is 15.000s)" in info.value.message
+
+
 async def test_update_clip_deep_merges_and_validates(store):
     clip_id = (await add_text(store, props={"text": {"content": "Hi"}}))["clipId"]
     await store.execute("update_clip", {"clipId": clip_id, "patch": {
