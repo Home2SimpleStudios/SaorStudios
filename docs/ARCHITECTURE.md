@@ -615,6 +615,16 @@ Shapes are clipped to their natural box (5.7 step 3).
 - Mix = plain sum (FFmpeg `amix=normalize=0`), clipped by the encoder. Output
   48 kHz stereo (mono sources duplicated to both channels at full level). Preview
   uses a Web Audio GainNode per element because `element.volume` cannot exceed 1.
+- Levels (`get_audio_levels`, `render/levels.py`): `graph.build_audio_graph` builds
+  the same clip chains and mix as export, without the picture, from the same files:
+  both open media through `graph.media_file`, which only ever uses the asset's own
+  `path`, never the browser preview proxy. `asetnsamples` cuts the mix into blocks
+  and `astats` (reset per block, overall over both channels) prints each block's
+  peak = max |sample| and RMS = √(mean of squares), in dBFS; −inf (digital
+  silence) is reported as −100, one decimal. A window ≤ 1 s is one block; a longer
+  window is whole seconds, measured in 1 s blocks and combined (max peak,
+  sample-weighted mean square). Measured on the float mix before encoding, so a
+  peak above 0 dBFS is where the export clips.
 
 ### 5.12 Known preview/export differences
 
@@ -798,7 +808,7 @@ Switching projects resets it.
 
 ## 7. Command catalogue
 
-53 commands. Legend: **M** mutates (undoable unless noted), **R** read-only,
+54 commands. Legend: **M** mutates (undoable unless noted), **R** read-only,
 **S** side effect only (neither). Every param is camelCase; "→" is the result.
 Unless stated, unknown ids → `not_found`, locked track → `locked`. The
 authoritative list is `GET /api/commands` (or the MCP tool list); each entry's
@@ -889,6 +899,7 @@ authoritative list is `GET /api/commands` (or the MCP tool list); each entry's
 
 - `render_frame` R — `{time, width=960 (16..3840; height keeps the aspect, even)}` → `image_result(png, time, width, height)`. Uses the same FFmpeg pipeline as export, in a worker thread. This is how an agent sees the edit. A missing media file in use at that time → invalid_state.
 - `export_video` S — `{format="mp4"|"webm"|"gif", width? (default project width, even; height keeps the aspect), fps? (default project fps; gif default 15, max 30), quality="high"|"medium"|"low", start=0, end? (default duration), outputPath? (absolute; default `<workspace>/exports/<name>-<YYYYmmdd-HHMMSS>.<ext>`), includeAudio=true}` → `{jobId, outputPath, job, warnings?}`. Range: `start` at or after the end of the timeline → invalid_state; an `end` past it is cut to the timeline's end with a warning. Snapshots the project at start, so editing can continue. An existing file is never overwritten (a numeric suffix is added). mp4 = H.264 (yuv420p, BT.709, CRF 18/23/28, preset medium) + AAC 192k, `+faststart`; webm = VP9 (CRF 28/33/40, `-b:v 0`) + Opus 160k; gif = palettegen/paletteuse, no audio. Empty range → invalid_state; missing media → invalid_state naming the asset; encoder missing from this FFmpeg → unsupported.
+- `get_audio_levels` R — `{start=0, end? (default duration), window? (s, ≥0.01, default 0.5), trackIds?, clipIds?}` → `{start, end, window, columns: ["time", "peak", "rms"], levels: [[time, peak, rms], …], warnings?}`. How an agent hears the edit: the export's mix measured per window (5.11); `time` = timeline seconds at the window's start, levels in dBFS with −100 for silence. `trackIds`/`clipIds` mix only those clips (their union), as if the rest were muted. At most 200 rows: a window that would give more is widened to the next 1-2-5 step (warning when the caller set it); a window above 1 s is whole seconds. Runs on a deep copy of the project in a worker thread (600 s FFmpeg timeout; about 10 s for a one-hour timeline). Warnings: `end` past the timeline (cut to it), a widened window, a requested track or clip that adds no sound (and why), peaks above 0 dBFS. Empty timeline or `start` at/after its end → invalid_state; `end` < `start` + 0.01 → invalid_params; unknown id → not_found; missing media → invalid_state.
 - `get_export_status` R — `{jobId}` → `{job}`.
 - `cancel_export` S — `{jobId}` → `{job}` (status `cancelled`; partial file removed). Already finished → invalid_state.
 - `list_exports` R — `{}` → `{jobs}` (kind export, newest first, this server session).
@@ -1196,7 +1207,8 @@ NO_WINDOW, PIPE, DEVNULL
 ```
 
 Every ffmpeg/ffprobe call goes through this module and has a timeout (600 s by
-default; `render_frame` uses 120 s and reports a timeout as `internal`). Long
+default; `render_frame` uses 120 s and reports a timeout as `internal`;
+`get_audio_levels` uses 600 s). Long
 jobs (proxies, exports) are tracked and killed on shutdown; short calls
 (thumbnails, filmstrips, waveforms) are bounded by their timeouts. Render-only
 helpers stay in `render/` (`filter_script_args` and `audio_channels` in
@@ -1256,12 +1268,17 @@ render/shapes.py    rasterize_shape(shape, scale)                              #
 render/expr.py      FFmpeg expressions of keyframes, easing and transitions (mirrors resolve_visual)
 render/graph.py     build_graph(project, start, end, width, fps, include_audio, tmpdir, fonts=None, out_filter="null")
                         -> ffmpeg argv (filter graph written to a file in tmpdir)
+                    build_audio_graph(project, start, end, tmpdir, keep=None, out_filter="anull")
+                        -> (argv mapping [aout], ids of the clips that sound)   # sound only, for levels
 render/frame.py     render_frame(project, time, width=None, fonts=None) -> PNG bytes
+render/levels.py    audio_levels(project, start, end, window, track_ids, clip_ids) -> get_audio_levels result;
+                        choose_window(length, wanted); measure(project, start, end, window, keep)
 render/export.py    class Exporter: async start(project, options) -> (job, warnings); status(job_id);
                         cancel(job_id, message=...)   # kills FFmpeg; the worker removes the partial file
                         list(); async shutdown()      # cancel unfinished exports, join workers, remove partial files
                     # ffmpeg with -progress pipe:1 in a worker thread; job updates hop onto the event loop
-render/commands.py  render_frame, export_video, get_export_status, cancel_export, list_exports, list_fonts
+render/commands.py  render_frame, get_audio_levels, export_video, get_export_status, cancel_export, list_exports,
+                    list_fonts
 render/routes.py    GET /api/frame, GET /api/exports/{jobId}/download, GET /api/fonts, GET /fonts/{file}
 render/fonts/       bundled OFL fonts + licences (README.md lists them)
 ```
@@ -1296,8 +1313,8 @@ mcp/guide.md      the agent guide: the saor://guide resource and the get_guide r
   `"<code>: <message>"` and the details.
 - `instructions`: a short briefing sent on connect: the data model and units
   (with what scale 1 means and the `box` in results), when to reuse the open
-  project and when to make a new one, the workflow (get_timeline → edit with batch → render_frame to
-  check → export_video → get_export_status), `warnings`, and a pointer to
+  project and when to make a new one, the workflow (get_timeline → edit with batch → render_frame and
+  get_audio_levels to check → export_video → get_export_status), `warnings`, and a pointer to
   `get_guide`.
 - `stdio.py`: forwards tools, resources, instructions and results from the HTTP
   endpoint; auto-starts the server as described in section 2. Only MCP protocol

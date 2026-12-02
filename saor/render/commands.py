@@ -4,11 +4,13 @@ Descriptions are written for an AI agent: they become the MCP tool documentation
 """
 
 import asyncio
+import copy
 
 from ..core.registry import command, image_result
-from ..core.schema import boolean, ident, integer, num, obj, seconds, string
+from ..core.schema import array, boolean, ident, integer, num, obj, ref, seconds, string
 from .frame import render_frame as render_png
 from .graph import output_spec
+from .levels import audio_levels
 
 
 @command(
@@ -33,6 +35,32 @@ async def render_frame(ctx, p):
     png = await asyncio.to_thread(render_png, project, p["time"], p["width"], ctx.services.fonts)
     height = output_spec(project, 0, 1, p["width"], project["fps"])["h"]
     return image_result(png, time=p["time"], width=p["width"], height=height)
+
+
+@command(
+    "get_audio_levels", category="render",
+    summary="Measure the mixed sound over a time range: peak and RMS level in dBFS per time window.",
+    description="""
+This is how you HEAR the edit: the same FFmpeg mix as export_video (volume, audio fades,
+speed, muted clips and tracks applied). `levels` has one [time, peak, rms] row per
+window; time = timeline seconds at the window's start; levels in dBFS (0 = full scale,
+-100 = silence). A volume ratio r moves a level by 20*log10(r) dB: 0.5 = -6 dB, 0.15
+against 0.6 = -12 dB. A fade is a ramp down to -100. trackIds/clipIds measure only
+those (e.g. the music without the speech). At most 200 rows: a longer range widens
+`window` (the result gives the one used). `warnings` flags peaks above 0 (clipping).""",
+    params=obj({
+        "start": seconds("Range start, timeline seconds.", default=0),
+        "end": seconds("Range end, timeline seconds (default: end of the timeline)."),
+        "window": num("Seconds per row (default 0.5).", 0.01),
+        "trackIds": array(ref(None), None),
+        "clipIds": array(ref(None), None),
+    }),
+    activity=lambda p, r: f"Measured the sound of {r['start']:g}-{r['end']:g}s ({len(r['levels'])} rows)",
+)
+async def get_audio_levels(ctx, p):
+    project = copy.deepcopy(ctx.project)   # a snapshot: an edit during the measurement must not change it part-way
+    return await asyncio.to_thread(audio_levels, project, p["start"], p.get("end"), p.get("window"),
+                                   p.get("trackIds"), p.get("clipIds"))
 
 
 @command(

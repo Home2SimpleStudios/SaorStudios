@@ -58,9 +58,11 @@ JavaScript front-end with no build step. There is no TypeScript anywhere.
   the exact page time. The bundled text-clip fonts work in the page by family name.
 
 **Agent control (MCP)**
-- One MCP tool per editor command (53 today), generated from the command registry with JSON Schemas
+- One MCP tool per editor command (54 today), generated from the command registry with JSON Schemas
   and read-only/destructive hints.
 - `render_frame` returns the composited frame as an image, so a multimodal agent can look at its work.
+- `get_audio_levels` measures the export's mix (peak and RMS in dBFS per time window), so an agent can
+  check volumes, fades and cuts without listening.
 - `get_guide` returns the agent guide (data-model cheat-sheet and worked examples) as a tool result,
   so it reaches clients that give the model tools but not resources.
 - Every agent command appears in the editor's Activity feed; the top bar shows when an agent is editing.
