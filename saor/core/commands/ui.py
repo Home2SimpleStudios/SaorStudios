@@ -7,7 +7,7 @@ browser applies. Not undoable and not saved in the project.
 from ..errors import CommandError
 from ..model import find_clip, project_duration
 from ..registry import command
-from ..schema import array, ref, num, obj, string
+from ..schema import array, obj, ref, seconds, string
 
 
 def _ui(ctx, **changes):
@@ -18,7 +18,7 @@ def _ui(ctx, **changes):
          summary="Move the GUI playhead (seconds).",
          description="""
 Clamped to 0..duration; GUIs jump there. To see a frame use render_frame.""",
-         params=obj({"time": num("Timeline seconds.", 0, 1_000_000)}, required=["time"]),
+         params=obj({"time": seconds("Timeline seconds.")}, required=["time"]),
          read_only=False,
          activity=lambda p, r: f"Playhead -> {r.get('ui', {}).get('playhead', p['time']):g}s")
 def set_playhead(ctx, p):

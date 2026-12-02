@@ -6,7 +6,7 @@ import pytest
 from saor.core import commands  # noqa: F401  (registers core commands)
 from saor.core.errors import CommandError
 from saor.core.registry import REGISTRY, Registry, image_result
-from saor.core.schema import array, integer, num, obj, string, validate
+from saor.core.schema import PRIVATE_KEYWORDS, array, integer, num, obj, published, seconds, string, validate
 
 
 def make_registry():
@@ -136,6 +136,79 @@ def test_core_catalogue_stays_lean():
 def test_full_catalogue_stays_lean(services):
     size = len(json.dumps(services.registry.catalogue()))
     assert size <= FULL_CATALOGUE_BUDGET, f"catalogue is {size} bytes (budget {FULL_CATALOGUE_BUDGET})"
+
+
+def _property_names(schema, path="params"):
+    """Every property path of a schema (through `properties` and `items`)."""
+    names = set()
+    for key, prop in schema.get("properties", {}).items():
+        names |= {f"{path}.{key}"} | _property_names(prop, f"{path}.{key}")
+    if isinstance(schema.get("items"), dict):
+        names |= _property_names(schema["items"], f"{path}[]")
+    return names
+
+
+def _keywords(schema):
+    """Every keyword used anywhere in a schema (keys of schema dicts, not property names)."""
+    found = set(schema)
+    for prop in schema.get("properties", {}).values():
+        found |= _keywords(prop)
+    if isinstance(schema.get("items"), dict):
+        found |= _keywords(schema["items"])
+    return found
+
+
+def test_published_schemas_drop_only_the_private_limits(services):
+    """The catalogue leaves out `_minimum`/`_maximum` (enforced, not published) and nothing else."""
+    published = {c["name"]: c["params"] for c in services.registry.catalogue()}
+    hidden = 0
+    for name, spec in services.registry.commands.items():
+        real = spec["params"]
+        assert _property_names(published[name]) == _property_names(real), name
+        assert not _keywords(published[name]) & set(PRIVATE_KEYWORDS), name
+        assert _keywords(published[name]) == _keywords(real) - set(PRIVATE_KEYWORDS), name
+        hidden += bool(_keywords(real) & set(PRIVATE_KEYWORDS))
+    assert hidden >= 15                                    # every command that takes a time or a position
+    catalogue = json.dumps(services.registry.catalogue())
+    assert "1000000" not in catalogue and "100000," not in catalogue
+
+
+def test_published_keeps_property_names_that_look_private():
+    schema = obj({"_maximum": num("A property, not a keyword.", 0, 5), "t": seconds("Time.")})
+    out = published(schema)
+    assert set(out["properties"]) == {"_maximum", "t"}
+    assert out["properties"]["_maximum"]["maximum"] == 5 and "_maximum" not in out["properties"]["t"]
+    assert "_maximum" in schema["properties"]["t"]         # the registered schema is not changed
+
+
+@pytest.mark.parametrize("name, params, fragment", [
+    ("set_playhead", {"time": 2e6}, "params.time: 2000000.0 is above the maximum 1000000 (allowed range 0..1000000)"),
+    ("split_clip", {"clipId": "c", "time": -1}, "params.time: -1 is below the minimum 0"),
+    ("duplicate_clips", {"clipIds": ["c"], "offset": -2e6}, "below the minimum -1000000 (allowed range -1000000..1000000)"),
+    ("add_text", {"content": "x", "x": 2e5}, "params.x: 200000.0 is above the maximum 100000 (allowed range -100000..100000)"),
+    ("add_zoom", {"clipId": "c", "start": 0, "duration": 2e6, "scale": 2}, "params.duration: 2000000.0 is above the maximum"),
+    ("update_clip", {"clipId": "c", "patch": {"y": -2e5}}, "params.patch.y: -200000.0 is below the minimum -100000"),
+    ("export_video", {"end": 1e7}, "params.end: 10000000.0 is above the maximum 1000000"),
+])
+def test_unpublished_limits_are_still_enforced(services, name, params, fragment):
+    with pytest.raises(CommandError) as info:
+        services.registry.validate_params(services.registry.get(name), params)
+    assert info.value.code == "invalid_params" and fragment in info.value.message
+
+
+@pytest.mark.parametrize("field, value, fragment", [
+    ("x", 2e5, "x: 200000.0 is above the maximum 100000"),
+    ("keyframes", {"y": [{"time": 2e6, "value": 0, "easing": "linear"}]}, "time: 2000000.0 is above the maximum 1000000"),
+])
+async def test_saved_project_with_out_of_range_values_is_still_rejected(store, services, field, value, fragment):
+    """model.validate_project checks loaded project files with the same field schemas."""
+    clip = (await store.execute("add_text", {"content": "x", "duration": 2}))["clipId"]
+    project = json.loads(json.dumps(store.project))
+    next(c for t in project["tracks"] for c in t["clips"] if c["id"] == clip)[field] = value
+    services.workspace.save(project)
+    with pytest.raises(CommandError) as info:
+        services.workspace.load(project["id"])
+    assert info.value.code == "invalid_params" and fragment in info.value.message
 
 
 def test_id_params_may_omit_descriptions_others_may_not():

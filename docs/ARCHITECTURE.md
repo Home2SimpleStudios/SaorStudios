@@ -677,6 +677,11 @@ Rules:
   at runtime against the same field schemas.
 - The whole catalogue is the MCP tool list an agent loads; `tests/test_registry.py`
   keeps it under a 50 KB budget. Keep descriptions short and specific.
+- Times and positions use `schema.seconds()` / `schema.pixels()`: their sanity caps
+  (±1,000,000 s, ±100,000 px) are kept under the private keywords `_minimum` /
+  `_maximum`, which the validator enforces (errors still state the range) and
+  `schema.published()` leaves out of the catalogue. Publish a limit only when an
+  agent needs to know it.
 - Results are JSON-serialisable dicts that echo the ids an agent needs next.
 
 Flags (`Registry.command`):

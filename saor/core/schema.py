@@ -10,6 +10,12 @@ list), enum, minimum/maximum/exclusiveMinimum, minLength/maxLength, pattern,
 properties/required/additionalProperties, items/minItems/maxItems. It reports
 every problem with a JSON-path-like location and the allowed range, because the
 reader is often an AI agent that will retry with corrected params.
+
+Two private keywords, `_minimum` and `_maximum`, are limits that are enforced
+but not published: `published()` (used by `Registry.catalogue()`) leaves them
+out. They hold the sanity caps on times and positions (`seconds()`, `pixels()`),
+which no agent needs to read and which would cost tool-list bytes on every
+command that takes a time.
 """
 
 import copy
@@ -18,6 +24,9 @@ import re
 
 ID_PATTERN = r"^[A-Za-z0-9_-]{1,64}$"
 COLOR_PATTERN = r"^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"
+MAX_SECONDS = 1_000_000    # cap on any time or length, s (enforced, not published)
+MAX_PX = 100_000           # cap on any position, project px (enforced, not published)
+PRIVATE_KEYWORDS = ("_minimum", "_maximum")
 
 
 # ---------------------------------------------------------------- helpers
@@ -36,6 +45,25 @@ def _base(type_, description, default, extra):
 def num(description, minimum=None, maximum=None, default=None, exclusive_minimum=None):
     return _base("number", description, default,
                  {"minimum": minimum, "maximum": maximum, "exclusiveMinimum": exclusive_minimum})
+
+
+def seconds(description, minimum=0, default=None, exclusive_minimum=None, signed=False):
+    """A time or length in seconds, capped at MAX_SECONDS (and at -MAX_SECONDS when `signed`).
+    The cap is enforced but not published; `minimum` / `exclusive_minimum` are published."""
+    if signed or exclusive_minimum is not None:
+        minimum = None
+    schema = num(description, minimum, None, default, exclusive_minimum)
+    if signed:
+        schema["_minimum"] = -MAX_SECONDS
+    schema["_maximum"] = MAX_SECONDS
+    return schema
+
+
+def pixels(description, default=None):
+    """A position in project px, within -MAX_PX..MAX_PX (enforced, not published)."""
+    schema = num(description, default=default)
+    schema.update(_minimum=-MAX_PX, _maximum=MAX_PX)
+    return schema
 
 
 def integer(description, minimum=None, maximum=None, default=None):
@@ -96,6 +124,20 @@ def defaults_of(schema):
     return {k: copy.deepcopy(p["default"]) for k, p in schema.get("properties", {}).items() if "default" in p}
 
 
+def published(schema):
+    """The schema as published to agents and the GUI: a copy without the private keywords.
+
+    Only keyword positions are filtered (the schema itself, each property schema,
+    `items`); property names are never touched.
+    """
+    out = {k: v for k, v in schema.items() if k not in PRIVATE_KEYWORDS}
+    if isinstance(out.get("properties"), dict):
+        out["properties"] = {name: published(prop) for name, prop in out["properties"].items()}
+    if isinstance(out.get("items"), dict):
+        out["items"] = published(out["items"])
+    return out
+
+
 # ---------------------------------------------------------------- validator
 
 _PY_TYPES = {
@@ -138,7 +180,7 @@ def _check(schema, value, path, errors):
     if "enum" in schema and value not in schema["enum"]:
         errors.append(f"{path}: {_show(value)} is not one of {', '.join(map(_json, schema['enum']))}")
     if isinstance(value, (int, float)) and not isinstance(value, bool):
-        lo, hi = schema.get("minimum"), schema.get("maximum")
+        lo, hi = schema.get("minimum", schema.get("_minimum")), schema.get("maximum", schema.get("_maximum"))
         rng = f" (allowed range {lo if lo is not None else '-inf'}..{hi if hi is not None else 'inf'})"
         if lo is not None and value < lo:
             errors.append(f"{path}: {value} is below the minimum {lo}{rng}")

@@ -12,7 +12,7 @@ import secrets
 from datetime import datetime, timezone
 
 from .errors import CommandError, not_found
-from .schema import (array, boolean, color, hex_color, integer, nullable, num, obj, string,
+from .schema import (array, boolean, color, hex_color, integer, nullable, num, obj, pixels, seconds, string,
                      validate)
 # Normative time maths lives in timing.py; these names are re-exported from here.
 from .timing import ANIMATABLE, EPS, clip_end, keyframe_value, project_duration  # noqa: F401
@@ -92,8 +92,8 @@ SHAPE_FIELDS = {
 FIELD_SCHEMAS = {
     "name": string("Display name.", max_length=200),
     # visual
-    "x": num("Centre x (0 = left edge).", -100000, 100000),
-    "y": num("Centre y (0 = top edge).", -100000, 100000),
+    "x": pixels("Centre x (0 = left edge)."),
+    "y": pixels("Centre y (0 = top edge)."),
     "scale": num("1 = natural size: media fitted to the frame, not its pixel size.", 0, 100),
     "rotation": num("Degrees clockwise.", -36000, 36000),
     "opacity": num(None, 0, 1),
@@ -120,9 +120,9 @@ FIELD_SCHEMAS = {
 # "appearance" fields); update_clip accepts them too and re-checks overlaps and
 # the asset invariant. trimStart/speed only apply to SOURCE_TYPES.
 TIMING_FIELDS = {
-    "start": num("Timeline start.", 0, 1_000_000),
-    "duration": num("Timeline length.", MIN_DURATION, 1_000_000),
-    "trimStart": num("Source seconds skipped (video/audio).", 0, 1_000_000),
+    "start": seconds("Timeline start."),
+    "duration": seconds("Timeline length.", MIN_DURATION),
+    "trimStart": seconds("Source seconds skipped (video/audio)."),
     "speed": num("Playback rate, pitch preserved (video/audio).", SPEED_RANGE[0], SPEED_RANGE[1]),
 }
 
@@ -155,7 +155,7 @@ SHAPE_DEFAULT = {
     "strokeWidth": 0, "radius": 0,
 }
 KEYFRAME = obj({
-    "time": num("Seconds from the clip start.", 0, 1e6),
+    "time": seconds("Seconds from the clip start."),
     "value": num("Property value at that time (same range as the property)."),
     "easing": string("Easing of the segment that starts at this keyframe.", enum=list(EASINGS)),
 }, required=["time", "value", "easing"])

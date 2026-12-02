@@ -3,7 +3,7 @@
 from ..errors import CommandError, not_found
 from ..model import claim_id
 from ..registry import command
-from ..schema import ID_PATTERN, hex_color, num, obj, ref, string
+from ..schema import ID_PATTERN, hex_color, obj, ref, seconds, string
 
 
 def _find_marker(project, marker_id):
@@ -22,7 +22,7 @@ def _sort(project):
     summary="Add a labelled marker at a timeline time.",
     description="Markers label points (chapters, notes, cut points); they do not affect the video.",
     params=obj({
-        "time": num("Timeline seconds.", 0, 1_000_000),
+        "time": seconds("Timeline seconds."),
         "label": string("Short text.", max_length=200, default=""),
         "color": hex_color("'#rrggbb' or '#rrggbbaa'.", default="#f5a524"),
         "id": string("Optional id for the new marker.", pattern=ID_PATTERN),
@@ -44,7 +44,7 @@ def add_marker(ctx, p):
     description="Only the fields in `patch` change; markers stay sorted by time.",
     params=obj({
         "markerId": ref(),
-        "patch": obj({"time": num(None, 0, 1_000_000), "label": string(None, max_length=200),
+        "patch": obj({"time": seconds(None), "label": string(None, max_length=200),
                       "color": hex_color()}, description="At least one field, as in add_marker."),
     }, required=["markerId", "patch"]),
     mutates=True,

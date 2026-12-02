@@ -6,7 +6,7 @@ Descriptions are written for an AI agent: they become the MCP tool documentation
 import asyncio
 
 from ..core.registry import command, image_result
-from ..core.schema import boolean, ident, integer, num, obj, string
+from ..core.schema import boolean, ident, integer, num, obj, seconds, string
 from .frame import render_frame as render_png
 from .graph import output_spec
 
@@ -24,7 +24,7 @@ rounded to an even number. Times past the end of the timeline show the backgroun
 colour. Typically takes about half a second. Fails with invalid_state if a media file
 used at that time is missing on disk.""",
     params=obj({
-        "time": num("Timeline time in seconds.", 0, 1e6),
+        "time": seconds("Timeline time in seconds."),
         "width": integer("Image width in pixels (16..3840); height keeps the project aspect.", 16, 3840, default=960),
     }, required=["time"]),
 )
@@ -40,24 +40,21 @@ async def render_frame(ctx, p):
     summary="Start exporting the timeline (or a time range) to an MP4, WebM or GIF file; returns a job id.",
     description="""
 Runs in the background: poll get_export_status with the returned jobId until its status
-is "done" (then the file is at outputPath, also downloadable from job.downloadUrl), or
-"failed" (job.error has FFmpeg's message). The project is snapshotted when the export
-starts, so you may keep editing. Formats: mp4 = H.264 + AAC (best compatibility), webm =
-VP9 + Opus, gif = animated GIF without audio (default 15 fps, at most 30). Default width
-is the project width (rounded down to even); height follows the aspect ratio. Default
-range is the whole timeline (start=0, end=duration). Without outputPath the file goes to
-the workspace's exports folder as <project name>-<date-time>.<ext>; an existing file is
-never overwritten (a numeric suffix is added). Errors: empty timeline or empty range ->
-invalid_state; a missing media file -> invalid_state naming the asset; an encoder this
-FFmpeg lacks -> unsupported.""",
+is "done" (the file is at outputPath) or "failed" (job.error has FFmpeg's message). The
+project is snapshotted when the export starts, so you may keep editing. mp4 = H.264 +
+AAC (best compatibility), webm = VP9 + Opus, gif has no audio. Height follows the
+aspect ratio. A start at or past the end of the timeline -> invalid_state; an end past
+it is cut to it, with a warning. outputPath is optional: without it the file goes to
+the workspace's exports folder; an existing file is never overwritten. Empty timeline
+or a missing media file -> invalid_state; an encoder this FFmpeg lacks -> unsupported.""",
     params=obj({
         "format": string("Container/codec family.", enum=["mp4", "webm", "gif"], default="mp4"),
         "width": integer("Output width in pixels (default: project width).", 16, 7680),
         "fps": num("Frames per second (default: project fps; GIF default 15, max 30).", 1, 120),
         "quality": string("Encoder quality preset (higher = bigger file).", enum=["high", "medium", "low"],
                           default="high"),
-        "start": num("Range start, timeline seconds.", 0, 1e6, default=0),
-        "end": num("Range end, timeline seconds (default: end of the timeline).", 0, 1e6),
+        "start": seconds("Range start, timeline seconds.", default=0),
+        "end": seconds("Range end, timeline seconds (default: end of the timeline)."),
         "outputPath": string("Absolute path of the output file; the format's extension is added if missing.",
                              min_length=1),
         "includeAudio": boolean("Include the mixed audio track (ignored for GIF).", default=True),
