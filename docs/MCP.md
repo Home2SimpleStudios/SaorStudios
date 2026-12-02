@@ -220,6 +220,22 @@ agent needs Chrome, Edge or Chromium on the machine that runs Saor Studios.
 Typical calls: `get_timeline` → `set_playhead` / `select_clips` on each issue
 while explaining → `render_frame` where a picture helps.
 
+## Skills
+
+The server teaches mechanics; a skill adds judgement for one kind of job. The
+repository ships one:
+
+| skill | for |
+|---|---|
+| [`saor-shorts`](../skills/saor-shorts/SKILL.md) | A set of vertical shorts (1080x1920, for YouTube Shorts, Reels, TikTok and LinkedIn) from a long landscape recording and its timed transcript: choosing the moments, cut points, reframing, titles and captions, sound, and a frame-by-frame checking routine. It includes notes on Restream split-track downloads. |
+
+To install it for Claude Code, copy the folder into your skills folder: `~/.claude/skills/saor-shorts/`
+for every project, or `.claude/skills/saor-shorts/` inside one project. Claude then
+uses it when you ask for shorts or clips from a recording, with the Saor tools
+connected. Its helper script, `scripts/shorts.py`, needs Python 3.10+ and the
+FFmpeg that Saor Studios already uses, and no other packages. Without a shell (for example in
+Claude Desktop), the skill still works and tells you which steps it estimated.
+
 ## Troubleshooting
 
 - **"No Saor Studios server at http://127.0.0.1:8760"** — start it with
