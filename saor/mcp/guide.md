@@ -59,6 +59,8 @@ the other text fields; `null` clears a nullable object (`transitionIn`,
    single undo step. Give new objects your own ids (`"id": "title"`); ids are
    permanent, so later commands, in the batch or after it, can use them.
 3. `render_frame` {"time": t} - look at the result. Check one frame per change.
+   For sound, `get_audio_levels` {"start", "end"} measures the mix (see "A level
+   or a look that changes part-way through").
 4. `export_video` - returns a `jobId`; poll `get_export_status` until `done`
    (or `failed`, with the error).
 
@@ -209,8 +211,42 @@ across. Music at 60 % that drops to 15 % between 5 and 6 s:
 A look works the same way: to turn the picture black and white from 14 to 15 s,
 lay a copy (`start` 14, `trimStart` 14) on the track above with `"effects":
 {"saturation": 0}`, `"muted": true` (so the sound is not doubled) and a 1 s
-fade `transitionIn`. `render_frame` shows the picture only: you cannot hear the
-result, so tell the user the levels were set but not listened to.
+fade `transitionIn`. Check it with `render_frame` {"time": 14.5}.
+
+Check the sound with `get_audio_levels`. It measures the export's own mix and
+returns one `[time, peak, rms]` row per window: time in timeline seconds,
+levels in dBFS (0 = full scale, -100 = silence). Measure the music alone
+around the change:
+
+```json
+{"name": "get_audio_levels", "arguments": {"start": 4, "end": 7, "trackIds": ["music", "music-2"]}}
+```
+
+```json
+{"start": 4, "end": 7, "window": 0.5, "columns": ["time", "peak", "rms"],
+ "levels": [[4.0, -13.5, -16.5], [4.5, -13.5, -16.5], [5.0, -13.5, -18.2],
+            [5.5, -17.6, -23.4], [6.0, -25.5, -28.5], [6.5, -25.5, -28.5]]}
+```
+
+How to read the numbers:
+
+- They are relative. A volume ratio r moves a level by 20*log10(r) dB: 0.5 is
+  -6 dB, and 0.15 against 0.6 is -12 dB. Here the rms holds at -16.5, ramps
+  over 5-6 s and settles at -28.5: 12 dB lower, as set. Do not chase an
+  absolute value; the source decides where it starts.
+- Compare. Before and after an edit, or music against speech: measure each with
+  its own `trackIds` or `clipIds` and read the gap in the rms column. Music
+  meant to sit under speech usually reads at least 10 dB below it.
+- A fade reads as a steady ramp down to -100 (or up from it); a hard step is a
+  jump between two rows.
+- Small windows (0.02 to 0.05 s) around a cut show what happens there: a gap
+  reads as a run of rows far below the speech, and a word cut off reads as speech
+  level right up to the cut. In a real recording a pause is not -100 but the room
+  noise, often -50 to -70 dB: look for a drop of 20 dB or more. At most 200 rows
+  come back, so measure 4 s or less at 0.02 s.
+
+The numbers are a measurement, not listening: tell the user the levels were
+measured, not listened to.
 
 ### Captions / lower thirds
 
@@ -314,6 +350,11 @@ to back. Because every frame is a function of page time, the cuts do not show.
   `remove_clips` {"ripple": true}.
 - `get_clip` returns every field of one clip and its `box`; `get_project` the
   whole document.
+- `get_audio_levels` checks the sound after any volume, fade, mute or cut: peak
+  and rms per window in dBFS, -100 = silence. `trackIds` / `clipIds` measure
+  one part of the mix; a smaller `window` (down to 0.01 s) shows more detail.
+  Read levels against each other (20*log10 of a volume ratio), and tell the
+  user they were measured, not listened to.
 - `play` / `pause` drive the GUI preview; they do not affect the project.
 - `list_fonts` lists the font families for `text.fontFamily` (unknown names
   fall back to Inter).

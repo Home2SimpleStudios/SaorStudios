@@ -31,16 +31,14 @@ async def _stage(services, p):
 `sources` are absolute local file paths (e.g. C:/Users/me/Videos/screen.mp4 or
 /home/me/clip.mov) or http(s) URLs. URLs are downloaded into the project's media
 folder (max 4 GB each). With copy=true local files are copied there too, so the
-project keeps working if the originals move; otherwise the original file is used
-in place. Accepted: anything FFmpeg reads (mp4, mov, webm, mkv, avi, mp3, wav,
-m4a, flac, png, jpg, gif, webp, tiff...). An animated GIF imports as a video.
+project keeps working if the originals move. Accepted: anything FFmpeg reads; an
+animated GIF imports as a video.
 
 Returns {assets: [...]} in source order, each with id, kind (video|audio|image),
 duration, width, height, fps, hasAudio... All sources succeed or nothing is
-imported. Next: add_clip {assetId} puts an asset on the timeline. Formats the
-browser cannot play (e.g. HEVC, ProRes, TIFF) get a background `proxy` job for
-the editor preview; agents need not wait for it. Undo removes the assets (files
-stay on disk).""",
+imported. Next: add_clip {assetId}. Formats the browser cannot play start a
+background `proxy` job for the preview; you need not wait for it. Undo removes
+the assets (files stay on disk).""",
     params=obj({
         "sources": array(string("Absolute file path or http(s) URL.", min_length=1),
                          "Files or URLs to import, in order.", min_items=1, max_items=50),

@@ -23,7 +23,7 @@ import difflib
 import re
 
 from .errors import CommandError
-from .schema import defaults_of, obj, validate
+from .schema import defaults_of, obj, published, validate
 
 NAME_PATTERN = re.compile(r"^[a-z][a-z0-9_]{1,63}$")
 CATEGORIES = ("project", "assets", "tracks", "clips", "animation", "markers",
@@ -101,10 +101,12 @@ class Registry:
         return filled
 
     def catalogue(self):
-        """Public description of every command (what /api/commands and MCP publish)."""
+        """Public description of every command (what /api/commands and MCP publish).
+        Params are published without the enforced-but-unpublished limits (schema.published)."""
         keys = ("name", "category", "summary", "description", "params",
                 "mutates", "undoable", "readOnly", "destructive")
-        return [{k: spec[k] for k in keys} for spec in sorted(self.commands.values(), key=lambda s: s["name"])]
+        return [{**{k: spec[k] for k in keys}, "params": published(spec["params"])}
+                for spec in sorted(self.commands.values(), key=lambda s: s["name"])]
 
 
 def _require_descriptions(schema, name):

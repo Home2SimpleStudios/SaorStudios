@@ -27,6 +27,9 @@ can do — the GUI and the agent call the same commands.
     resources.
 - **Images** — `render_frame` returns the composited frame as an image, so a
   multimodal agent can look at its work.
+- **Sound levels** — `get_audio_levels` measures the export's own mix over a
+  time range and returns peak and RMS per window in dBFS, as small JSON, so an
+  agent can check a volume, a fade or a silent stretch without listening.
 
 Every tool call shows up in the editor's activity log (source `mcp`), and every
 edit can be undone with `undo` or Ctrl+Z in the GUI.
@@ -134,7 +137,7 @@ the client closes; the next session starts it again.
 | Markers | `add_marker`, `update_marker`, `remove_marker` |
 | History | `undo`, `redo`, `batch` |
 | GUI | `get_ui_state`, `set_playhead`, `select_clips`, `play`, `pause` |
-| Render | `render_frame`, `export_video`, `get_export_status`, `cancel_export`, `list_exports`, `list_fonts` |
+| Render | `render_frame`, `get_audio_levels`, `export_video`, `get_export_status`, `cancel_export`, `list_exports`, `list_fonts` |
 | Help | `get_guide` |
 
 Your client's tool list is authoritative; this table is a map.
@@ -151,8 +154,13 @@ Your client's tool list is authoritative; this table is a map.
    one undo step. Give new tracks/clips your own ids (`"id": "title"`); ids are
    permanent, so later commands, in the batch or after it, can refer to them.
    Each result in a batch is a snapshot taken when that command ran.
-4. **Check** — `render_frame {"time": t}` and look at the picture. It shows
-   picture only; levels cannot be checked this way.
+4. **Check** — `render_frame {"time": t}` and look at the picture.
+   `get_audio_levels {"start": a, "end": b}` measures the sound: one
+   `[time, peak, rms]` row per window (default 0.5 s, at most 200 rows), in
+   dBFS with -100 for silence. `trackIds` / `clipIds` measure part of the mix
+   (the music without the speech). Read levels relative to each other: a volume
+   ratio r is 20·log10(r) dB, so 0.15 against 0.6 is −12 dB. Tell the user the
+   sound was measured, not listened to.
 5. **Show the user** — `set_playhead` / `select_clips` move the GUI to what
    you changed.
 6. **Export** — `export_video` returns a `jobId`; poll `get_export_status`
@@ -201,6 +209,17 @@ Typical calls: `import_media` → `add_clip` → `trim_clip` → `add_zoom` →
 Typical calls: `get_ui_state` (selection) → `get_clip` → `set_transition
 {"which": "both"}` → `add_text` with a background → `render_frame`.
 
+**Music under speech**
+
+> Put music.mp3 under the interview at 60 %, drop it to 15 % when the speaker
+> starts at 0:05, and fade it out over the last two seconds.
+
+Typical calls: `import_media` → `batch` (two music clips on two tracks, as in
+the guide's "A level or a look that changes part-way through") →
+`get_audio_levels` with the music's `trackIds` around 0:05 and over the end,
+and once with the interview's, to compare → the agent reports the levels as
+measured, not listened to.
+
 **Graphics designed in HTML**
 
 > Design a lower third for "Jane Doe, Head of Design" in our brand colours as
@@ -218,7 +237,8 @@ agent needs Chrome, Edge or Chromium on the machine that runs Saor Studios.
 > Walk me through the timeline and point out gaps or clips that are cut off.
 
 Typical calls: `get_timeline` → `set_playhead` / `select_clips` on each issue
-while explaining → `render_frame` where a picture helps.
+while explaining → `render_frame` where a picture helps → `get_audio_levels`
+with a 0.02 s `window` around each cut, where a word may be cut off.
 
 ## Troubleshooting
 

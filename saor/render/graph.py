@@ -17,7 +17,8 @@ How a project becomes one filter graph
 * Opacity and blur radius cannot be expressions in FFmpeg, so when animated they are
   sampled with timing.resolve_visual at every output frame and sent with `sendcmd`.
 * Audio: one chain per audible clip (seek, tempo, gain and fades, delay), summed by
-  amix normalize=0 at 48 kHz stereo (5.11).
+  amix normalize=0 at 48 kHz stereo (5.11). build_audio_graph makes the same sound
+  without the picture, for measuring it (levels.py).
 Media paths only appear as `-i` inputs; the graph text goes to a file, so neither
 Windows quoting nor the command-line length limit ever touch it.
 """
@@ -95,6 +96,39 @@ def build_graph(project, start, end, width, fps, include_audio, tmpdir, fonts=No
     argv = ffmpeg.argv("ffmpeg", ["-y", "-loglevel", "error", *g["args"], *filter_script_args(graph_file),
                                   "-map", "[vout]"])
     return argv + (["-map", "[aout]"] if include_audio else [])
+
+
+def build_audio_graph(project, start, end, tmpdir, keep=None, out_filter="anull"):
+    """(FFmpeg argv without output options, ids of the clips that sound) for the sound of
+    [start, end) alone: the clip chains and mix of build_graph, without the picture.
+
+    `keep(track, clip)` limits which clips are mixed (default: all); muted tracks and
+    clips and media without audio are left out exactly as in build_graph. The mix goes
+    through `out_filter` and is mapped as [aout]. Used by levels.py (get_audio_levels).
+    """
+    out = output_spec(project, start, end, None, SAMPLE_RATE)   # one "frame" per sample
+    g = {"args": [], "chains": [], "inputs": 0}
+    sounds, sounding = [], []
+    for track in project["tracks"]:
+        for clip in track["clips"]:
+            span = audio_span(clip, out) if not track["muted"] and (keep is None or keep(track, clip)) else None
+            if span is None:
+                continue
+            asset, path = media_file(project, clip)
+            if not asset.get("hasAudio"):
+                continue
+            # media_input seeks from the earlier of picture frame `na` and the sound's start; with
+            # no picture, na = the end of the range, so the sound's start decides.
+            idx, seek, _ = media_input(g, clip, asset, path, out, out["frames"], span)
+            sounds.append(audio_chain(g, idx, seek, clip, asset, out, span, len(sounds)))
+            sounding.append(clip["id"])
+    mix(g, sounds, out, "[mix]")
+    add_chain(g, "[mix]", [out_filter], "[aout]")
+    graph_file = Path(tmpdir) / "graph.txt"
+    graph_file.write_text(";\n".join(g["chains"]), encoding="utf-8")
+    argv = ffmpeg.argv("ffmpeg", ["-y", "-loglevel", "error", *g["args"], *filter_script_args(graph_file),
+                                  "-map", "[aout]"])
+    return argv, sounding
 
 
 # ------------------------------------------------------------------ helpers
@@ -491,10 +525,10 @@ def audio_chain(g, idx, seek, clip, asset, out, span, tag):
     return add_chain(g, f"[{idx}:a]", filters, f"[a{tag}]")
 
 
-def mix(g, sounds, out):
+def mix(g, sounds, out, label="[aout]"):
     total = f"{float(out['frames'] / out['fps']):.6f}"
     if not sounds:
-        add_chain(g, "", [f"anullsrc=r={SAMPLE_RATE}:cl=stereo", f"atrim=end={total}"], "[aout]")
+        add_chain(g, "", [f"anullsrc=r={SAMPLE_RATE}:cl=stereo", f"atrim=end={total}"], label)
         return
     add_chain(g, "".join(sounds), [f"amix=inputs={len(sounds)}:normalize=0:duration=longest:dropout_transition=0",
-                                   f"apad=whole_dur={total}", f"atrim=end={total}"], "[aout]")
+                                   f"apad=whole_dur={total}", f"atrim=end={total}"], label)

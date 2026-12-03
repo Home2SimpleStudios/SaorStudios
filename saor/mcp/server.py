@@ -41,6 +41,8 @@ Recommended loop:
 2. Edit. Prefer ONE `batch` for multi-step edits: it is atomic and a single undo step. Pass your own `id` to
    creation commands (e.g. add_track/add_clip {"id": "title"}); ids are permanent, so any later command can use them.
 3. `render_frame` {time} returns a PNG of the composited frame - look at your work before moving on.
+   `get_audio_levels` {start, end} measures the mixed sound (peak/rms dBFS per window) - check volumes, fades and
+   cuts with it, and tell the user the sound was measured, not listened to.
 4. `export_video` starts a background export and returns a jobId; poll `get_export_status` until status is done
    (outputPath) or failed (error). Leave out `outputPath` unless the user named a place.
 

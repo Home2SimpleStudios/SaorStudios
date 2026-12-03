@@ -8,12 +8,12 @@ from ..errors import CommandError
 from ..model import (ANIMATABLE, EASINGS, EPS, FIELD_SCHEMAS, TRANSITION_TYPES, VISUAL_TYPES, clip_end,
                      ensure_unlocked, find_clip, validate_clip)
 from ..registry import command
-from ..schema import boolean, ref, nullable, num, obj, string, validate
+from ..schema import boolean, nullable, num, obj, pixels, ref, seconds, string, validate
 from ..timing import keyframe_value
 from .clips import known_natural_size
 
 PROPERTY = string("x/y (centre px), scale (1 = natural), rotation (deg cw) or opacity.", enum=list(ANIMATABLE))
-LOCAL_TIME = num("Clip-local seconds (0 = clip start).", 0, 1_000_000)
+LOCAL_TIME = seconds("Clip-local seconds (0 = clip start).")
 EASING = string("Easing of the segment starting here; hold = jump at the next keyframe.",
                 enum=list(EASINGS), default="linear")
 
@@ -137,11 +137,11 @@ stays edge-free. The range must lie inside the clip; the ramp shrinks to fit.
 Check with render_frame.""",
     params=obj({
         "clipId": ref("Visual clip, e.g. a screen recording."),
-        "start": num("Timeline start, s.", 0, 1_000_000),
-        "duration": num("Total length incl. ramps, s.", exclusive_minimum=0, maximum=1_000_000),
+        "start": seconds("Timeline start, s."),
+        "duration": seconds("Total length incl. ramps, s.", exclusive_minimum=0),
         "scale": num("Zoom factor vs the current size.", 1.05, 20),
-        "focusX": num("Point to zoom into, project px.", -100000, 100000),
-        "focusY": num("Point to zoom into, project px.", -100000, 100000),
+        "focusX": pixels("Point to zoom into, project px."),
+        "focusY": pixels("Point to zoom into, project px."),
         "rampDuration": num("Zoom in/out time, s.", exclusive_minimum=0, maximum=60, default=0.6),
         "easing": string("Ramp easing.", enum=list(EASINGS), default="easeInOut"),
         "zoomOut": boolean("Zoom back out at the end.", default=True),

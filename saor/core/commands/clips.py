@@ -16,7 +16,7 @@ from ..model import (ANIMATABLE, ASSET_TYPES, CLIP_TYPES, EPS, MIN_DURATION, SHA
                      scale_keyframe_times, shift_keyframes, sort_clips, validate_clip,
                      validate_patch)
 from ..registry import command
-from ..schema import ID_PATTERN, array, boolean, ref, num, obj, string, validate
+from ..schema import ID_PATTERN, array, boolean, obj, pixels, ref, seconds, string, validate
 from ..timing import contain_size, crop_rect, drawn_rect, keyframe_value
 
 ALLOWED_TYPES_FOR_ASSET = {"video": ("video", "audio"), "audio": ("audio",), "image": ("image",)}
@@ -24,11 +24,11 @@ LINE_DEFAULTS = {"fill": None, "stroke": "#ffffff", "strokeWidth": 8, "height": 
 PROPS_SCHEMA = any_patch_schema()                         # runtime check of add_clip.props
 STYLE_SCHEMA = obj({k: v for k, v in TEXT_FIELDS.items() if k != "content"})   # add_text.style
 
-START = num("Timeline start, s; default per placement rules.", 0, 1_000_000)
-DURATION = num("Timeline length, s.", MIN_DURATION, 1_000_000)
+START = seconds("Timeline start, s; default per placement rules.")
+DURATION = seconds("Timeline length, s.", MIN_DURATION)
 TRACK = ref("Target track; omitted = automatic placement.")
-X = num("Centre x, project px; default frame centre.", -100000, 100000)
-Y = num("Centre y, project px; default frame centre.", -100000, 100000)
+X = pixels("Centre x, project px; default frame centre.")
+Y = pixels("Centre y, project px; default frame centre.")
 NEW_ID = string("Optional id for the new clip.", pattern=ID_PATTERN)
 PLACEMENT = """
 Placement: trackId given -> that track, start defaults to its end; else start
@@ -111,7 +111,7 @@ Give assetId (type inferred; 'audio' = sound of a video) or type text/shape
         "trackId": TRACK,
         "start": START,
         "duration": DURATION,
-        "trimStart": num("Source seconds skipped (video/audio).", 0, 1_000_000),
+        "trimStart": seconds("Source seconds skipped (video/audio)."),
         "id": NEW_ID,
         "props": obj({}, additional=True, description=(
             "Initial non-timing fields; same schema as update_clip.patch, e.g. "
@@ -331,7 +331,7 @@ Give start and/or trackId. Overlap -> conflict (lists free ranges). Several
 clips: move_clips.""",
     params=obj({
         "clipId": ref(),
-        "start": num("New timeline start, s.", 0, 1_000_000),
+        "start": seconds("New timeline start, s."),
         "trackId": ref("Destination track."),
     }, required=["clipId"]),
     mutates=True,
@@ -347,7 +347,7 @@ def move_clip(ctx, p):
     description="""
 Overlaps are checked only against the final arrangement, so swaps work.""",
     params=obj({
-        "moves": array(obj({"clipId": ref(None), "start": num(None, 0, 1_000_000), "trackId": ref(None)},
+        "moves": array(obj({"clipId": ref(None), "start": seconds(None), "trackId": ref(None)},
                            required=["clipId"]),
                        "Each {clipId, start?, trackId?} as in move_clip.", min_items=1, max_items=500),
     }, required=["moves"]),
@@ -367,8 +367,8 @@ Video/audio limits come back as details.minStart / details.maxEnd.
 Transitions/fades shrink to fit; overlap -> conflict.""",
     params=obj({
         "clipId": ref(),
-        "start": num("New start (left edge), s.", 0, 1_000_000),
-        "end": num("New end (right edge), s.", 0, 1_000_000),
+        "start": seconds("New start (left edge), s."),
+        "end": seconds("New end (right edge), s."),
     }, required=["clipId"]),
     mutates=True,
     activity=lambda p, r: f"Trimmed {p['clipId']} to {r.get('start', 0):g}s +{r.get('duration', 0):g}s",
@@ -418,7 +418,7 @@ audioFadeIn; right keeps transitionOut and audioFadeOut. Animation is
 unchanged.""",
     params=obj({
         "clipId": ref(),
-        "time": num("Timeline time of the cut, s.", 0, 1_000_000),
+        "time": seconds("Timeline time of the cut, s."),
         "rightId": string("Optional id for the right part.", pattern=ID_PATTERN),
     }, required=["clipId", "time"]),
     mutates=True,
@@ -459,7 +459,7 @@ Each copy starts at its original's end (or start + offset), on the same track
 if free, else another free or new track. Result {clipIds: {original: copy}}.""",
     params=obj({
         "clipIds": array(ref(), "Clips to duplicate.", min_items=1, max_items=500),
-        "offset": num("Copy start - original start, s (result must be >= 0).", -1_000_000, 1_000_000),
+        "offset": seconds("Copy start - original start, s (result must be >= 0).", signed=True),
     }, required=["clipIds"]),
     mutates=True,
     activity=lambda p, r: f"Duplicated {len(p['clipIds'])} clip(s)",
