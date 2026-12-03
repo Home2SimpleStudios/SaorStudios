@@ -143,6 +143,11 @@ to watch.
 Full setup for other clients, options, the recommended agent workflow and troubleshooting:
 [docs/MCP.md](docs/MCP.md). Ready-to-copy client configurations: [examples/mcp/](examples/mcp/).
 
+Cutting vertical shorts from a long recording? The Claude skill in
+[skills/saor-shorts/](skills/saor-shorts/) adds the editing judgement the tools cannot supply:
+choosing moments from a timed transcript, reframing, captions and a checking routine. Installing it
+is described in [docs/MCP.md](docs/MCP.md#skills).
+
 ## A short tour
 
 ```
@@ -231,6 +236,7 @@ saor/
   web/                        the front-end: index.html, css/, js/ (plain ES modules), vendor/
 docs/                         architecture, design system, MCP guide
 examples/mcp/                 MCP client configurations
+skills/                       Claude skills that drive the editor (saor-shorts: shorts from a long recording)
 tests/                        pytest suite; tests/js/ front-end unit tests (node --test)
 ```
 

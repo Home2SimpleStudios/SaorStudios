@@ -1,0 +1,15 @@
+{
+ "x": 540,
+ "y": 1180,
+ "style": {
+  "fontFamily": "Inter",
+  "fontSize": 58,
+  "fontWeight": 900,
+  "color": "#ffffff",
+  "align": "center",
+  "lineHeight": 1.12,
+  "boxWidth": 840,
+  "stroke": {"color": "#000000", "width": 9},
+  "shadow": {"color": "#000000b0", "offsetX": 0, "offsetY": 6, "blur": 14}
+ }
+}
