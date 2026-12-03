@@ -254,3 +254,39 @@ async def test_caption_band_in_layouts_md_matches_the_style_and_clears_faces(sto
     up_lo, up_hi, low_lo, low_hi = map(int, eyes.groups())
     assert 440 < up_lo <= up_hi < int(chin.group(1))              # upper eyes inside the upper panel, above the band
     assert int(head.group(1)) < low_lo <= low_hi <= safe_area()["bottom"]   # lower eyes below the band, in the safe area
+
+
+def test_get_audio_levels_as_the_skill_describes_it():
+    """The skill tells agents to call get_audio_levels with these parameters and to read it this way."""
+    from saor.render import levels
+    spec = REGISTRY.get("get_audio_levels")
+    assert spec, "the skill names get_audio_levels, which must be a real command"
+    props = spec["params"]["properties"]
+    for name in ("start", "end", "window", "trackIds", "clipIds"):
+        assert name in props, name
+    # Every JSON call in the skill's files is valid against the real schema.
+    calls = []
+    for path in [SKILL / "SKILL.md", *sorted((SKILL / "references").glob("*.md"))]:
+        for block in re.findall(r"```json\n(.*?)```", path.read_text(encoding="utf-8"), re.S):
+            value = json.loads(block)
+            if value.get("name") == "get_audio_levels":
+                calls.append(value["arguments"])
+                check("get_audio_levels", value["arguments"])
+    assert calls, "references/sound.md shows get_audio_levels calls"
+    # The facts sound.md states about the result.
+    sound = (SKILL / "references" / "sound.md").read_text(encoding="utf-8")
+    assert levels.COLUMNS == ["time", "peak", "rms"] and "`[time, peak, rms]`" in sound
+    assert levels.FLOOR_DB == -100 and "-100 = silence" in sound
+    assert levels.MAX_ROWS == 200 and "At most 200 rows" in sound
+    assert levels.DEFAULT_WINDOW == 0.5 and "default 0.5" in sound
+    assert levels.MIN_RANGE == 0.01 and "smallest 0.01" in sound
+    # SKILL.md names it where cuts are made (3), in the sound section (6) and in the checks (7).
+    text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+    sections = {n: text.split(f"\n## {n}. ")[1].split("\n## ")[0] for n in (3, 6, 7)}
+    for number, section in sections.items():
+        assert "`get_audio_levels`" in section, f"section {number}"
+    # The cut check (section 3) and the level-jump check (section 6) say what sound.md says.
+    for phrase in ("`window` 0.02", "0.2 s or more", "20 dB or more", "first 0.5 s", "last 0.5 s"):
+        assert phrase in sections[3], phrase
+    assert "0.2 s or more" in sound and "20 dB or more" in sound and "First 0.5 s" in sound and "Last 0.5 s" in sound
+    assert "12 dB" in sections[6] and "12 dB" in sound and "3 s" in sections[6] and "3 s each side" in sound

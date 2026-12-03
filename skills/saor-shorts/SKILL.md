@@ -19,10 +19,13 @@ cannot run commands on the machine that holds the media, do without it:
 | script command | what it gives | without a shell |
 |---|---|---|
 | `lines` | each transcript line with start, end and speaker | read the transcript file; a line ends where the next one starts |
-| `pauses` | the real quiet gap at a cut point | the 0.4 s rule in section 3; report the cuts as not checked against the sound |
+| `pauses` | the real quiet gap at a cut point, in the source file | place the cut, then check it in the edit with `get_audio_levels` (section 3) |
 | `captions` | caption chunks timed from the transcript, or a ready `batch` | build them by hand from the transcript lines, following section 5 |
 | `offset` | how far another track's timeline is from the transcript's | not possible: use only the file the transcript was made from (the program mix) |
 | `sizes` | where a track's picture drops to thumbnail size | render source frames at each candidate time and look |
+
+The script reads the source file before anything is on the timeline; `get_audio_levels`
+reads the edit's own mix after, to confirm cuts and sound (`references/sound.md`).
 
 ## 1. What to ask and what to decide
 
@@ -67,16 +70,10 @@ said to go ahead, or nobody is there to answer, go ahead without waiting.
    fills a 1080-wide panel at about 1.1x. Use a person's own track only when the mix
    cannot give the shot: the person is a thumbnail in the mix, the mix shows them
    mirrored (text on clothes reads backwards; Saor cannot flip), or the mix's crop
-   would be far too soft. A separate track has its own zero, so measure the offset;
-   never assume it is zero, and never guess it:
-
-   ```
-   python scripts/shorts.py offset PROGRAM.mp4 CAMERA.mkv --at T1 --at T2
-   ```
-
-   T1 and T2 are transcript times inside long turns by the person on that track. The
-   result says `other_time = reference_time + delta`. Use it only when the verdict is
-   `agreed`. Then a clip of that track lined up with transcript time R has
+   would be far too soft. A separate track has its own zero, so measure it; never
+   assume or guess it. Run `shorts.py offset PROGRAM.mp4 CAMERA.mkv --at T1 --at T2`
+   with T1 and T2 inside long turns by that track's person, and use the result only if
+   its verdict is `agreed`. A clip of that track at transcript time R then has
    `trimStart = R + delta`. Mute it: the sound stays the mix's.
 4. **Read the whole transcript**, not a sample. `shorts.py lines TRANSCRIPT` prints
    every line with start, end and speaker turns. Where a file gives start times only,
@@ -121,13 +118,17 @@ Avoid overlaps between shorts, and avoid two shorts making the same point.
   python scripts/shorts.py pauses PROGRAM.mp4 T_start T_end
   ```
 
-  Each result lists the quiet gaps nearest that time. Start the short at a gap's
-  `in` (0.12 s of quiet before the first word) and end it at a gap's `out` (0.15 s
-  after the last word). Real sentence breaks are usually 0.2 s or longer; a 0.12 s
-  gap may be a breath inside a sentence. If there is no gap near the time, the speech
-  runs on: choose another sentence end.
-- **Without the script**, start 0.4 s before the stamped line and end 0.2 s before the
-  next line's stamp. Tell the user these cuts were not checked against the sound.
+  It lists the quiet gaps nearest each time. Start the short at a gap's `in` (0.12 s
+  before the first word) and end it at a gap's `out` (0.15 s after the last word).
+  Sentence breaks are usually 0.2 s or longer; a 0.12 s gap may be a breath. No gap
+  near the time means the speech runs on: choose another sentence end.
+- **Confirm every cut in the edit** with `get_audio_levels` at `window` 0.02; the
+  default 0.5 averages a pause away. At an internal cut, measure 0.5 s either side: the
+  cut must sit in a quiet run of 0.2 s or more, every row 20 dB or more under the
+  speech (shorter dips are gaps between words). At the first cut, the first 0.5 s
+  shows about 0.1 s of quiet, then the first word. At the last cut, the last 0.5 s
+  shows the last word, then about 0.15 s of quiet. Without the script, place the clip
+  with a second to spare and find the pause this way (`references/sound.md`).
 - **No dead air.** The first syllable should land within about 0.2 s of the first frame.
 - **Internal cuts** (removing a tangent, a false start, a long "um") are fine, a few
   per short, each one snapped to pauses on both sides. Every cut is a jump in the
@@ -223,16 +224,20 @@ ship with Saor.
 - **Music** only if the user supplied it: about 0.10-0.15 volume under speech, a 1 s
   fade in and out, and no lyrics under talking. The guide's "level that changes
   part-way" recipe covers a louder intro.
-- **You cannot hear the result.** `render_frame` is picture only. If the tool list has a
-  tool that measures sound levels, run it on every short. If it doesn't, say plainly
-  that levels, cut-off words and crosstalk were not listened to.
+- **Measure the result with `get_audio_levels`**, because `render_frame` is picture
+  only. It gives peak and rms per window in dBFS (-100 = silence) for the export's own
+  mix. On every short there should be no clipping warning. Where the two sides of a cut
+  differ in file or volume, their typical speech levels (median rms over about 3 s
+  each side) should be within 12 dB. Single rows swing 6 dB or more in normal speech,
+  so don't judge from one row. Music, measured alone with its `trackIds`, sits at
+  least 10 dB under speech as a rule of thumb. It measures; it does not listen, so say
+  so (`references/sound.md`).
 
 ## 7. The checking routine (every short, before export)
 
-A test agent that checked three frames per short shipped mid-sentence starts, a
-"RIGHT? MHMM." caption and a face under the platform buttons, all visible in frames it
-skipped. Do the whole routine on every short, including the last: copying the layout
-does not copy the footage.
+A test agent that checked three frames per short shipped mid-sentence starts, a filler
+caption and a face under the platform buttons, all visible in frames it skipped. Do the
+whole routine on every short, including the last.
 
 **First, without rendering:**
 
@@ -242,6 +247,8 @@ does not copy the footage.
   starts. Act on every `review:` line from `shorts.py captions`.
 - **Read every text clip's `box`** (titles, chips, captions) and compare it with the
   safe area numbers. Don't trust that it looks centred.
+- **Measure the sound** with `get_audio_levels`: each cut and the first and last 0.5 s
+  at `window` 0.02 (section 3), then the whole short at the default window (section 6).
 
 **Then write down the list of times to render**, and render every one. That is at
 least 2 + (length ÷ 5) + 2 per cut frames, so about 12 for a 40 s short with one cut.
@@ -292,16 +299,15 @@ than 0.7 s. Export only when a full pass finds nothing.
 - **Make short 1 carefully, then copy its numbers.** Use the same track order, track
   ids, fonts, positions and caption style in every short. Do not re-derive the layout
   each time.
-- **Export one short at a time** with `export_video` (mp4, quality high, project fps).
-  Several exports started at once failed with an FFmpeg memory error in testing. You
-  can build the next short while one export runs: poll `get_export_status` until
-  `done`, then start the next export.
+- **Export one short at a time** with `export_video` (mp4, quality high, project fps):
+  in testing, parallel exports ran out of memory. Build the next short meanwhile, and
+  poll `get_export_status` until `done` before starting the next export.
 - **Report** when the set is done:
   - a table of the shorts: number, title, source range (transcript time), length,
     file;
   - the defaults and assumptions you used, such as names taken from labels, the
     offset, and moments the user didn't pick;
   - what you checked: per short, the frames on your list and how many you rendered;
-  - **what you did not check**: always the sound (levels, cut-off first or last words,
-    crosstalk), cut points that were not snapped to pauses, and how platform overlays
-    really fall on each app.
+  - **what you did not check**: always that nobody listened (the levels were measured,
+    but crosstalk and how the cuts sound were not heard); any cut not confirmed with
+    `get_audio_levels`; and how platform overlays really fall on each app.
