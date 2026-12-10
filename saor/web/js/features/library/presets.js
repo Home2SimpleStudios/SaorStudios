@@ -92,7 +92,7 @@ export function bucketPeaks(peaks, n) {
   return out;
 }
 
-/** The running proxy job of an asset, if any. */
+/** The running proxy job of an asset, if any. One job can serve several assets that use the same file (`assetIds`). */
 export const proxyJob = (jobs, assetId) => jobs.find(
-  (j) => j.kind === 'proxy' && j.assetId === assetId && (j.status === 'queued' || j.status === 'running'),
+  (j) => j.kind === 'proxy' && (j.assetIds ?? [j.assetId]).includes(assetId) && (j.status === 'queued' || j.status === 'running'),
 );

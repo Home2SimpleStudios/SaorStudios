@@ -3,7 +3,8 @@
     <root>/settings.json                      {"lastProjectId": "..."}
     <root>/projects/<projectId>/project.json  the project document
     <root>/projects/<projectId>/media/        uploaded / recorded / copied originals
-    <root>/projects/<projectId>/cache/        thumbnails, filmstrips, waveforms, proxies
+    <root>/projects/<projectId>/cache/        thumbnails, filmstrips, waveforms
+    <root>/proxies/                           browser-playable copies, shared by all projects (made lazily)
     <root>/exports/                           default export output folder
 """
 
@@ -34,6 +35,7 @@ class Workspace:
         self.root = Path(root)
         self.projects_dir = self.root / "projects"
         self.exports_dir = self.root / "exports"
+        self.proxies_dir = self.root / "proxies"
         self.projects_dir.mkdir(parents=True, exist_ok=True)
         self.exports_dir.mkdir(parents=True, exist_ok=True)
 

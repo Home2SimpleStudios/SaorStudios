@@ -162,9 +162,10 @@ async def test_proxy_jobs(store, services, media):
     await drain(services)
     jobs = services.jobs.list(kind="proxy")
     assert all(j["status"] == "done" and j["progress"] == 1.0 and j["finishedAt"] for j in jobs), jobs
-    suffixes = [services.media.playable_path(project, a["id"]).name for a in assets]
-    assert suffixes == [f"proxy-{assets[0]['id']}.mp4", f"proxy-{assets[1]['id']}.png",
-                        f"proxy-{assets[2]['id']}.m4a", f"proxy-{assets[3]['id']}.mp4"]
+    assert all(j["assetIds"] == [j["assetId"]] for j in jobs)
+    proxies = [services.media.playable_path(project, a["id"]) for a in assets]
+    assert {p.parent for p in proxies} == {services.workspace.proxies_dir}      # shared by the workspace
+    assert [p.suffix for p in proxies] == [".mp4", ".png", ".m4a", ".mp4"]
     video_proxy = probe(services.media.playable_path(project, assets[3]["id"]))
     assert video_proxy["codecs"]["video"] == "h264" and video_proxy["duration"] == pytest.approx(2.0, abs=0.1)
     # Known proxies are not started twice.
@@ -175,12 +176,15 @@ async def test_proxy_jobs(store, services, media):
 async def test_failed_proxy_job_reports_error(store, services, media, tmp_path):
     [asset] = await import_(store, media["one.tiff"])
     await drain(services)
-    broken = dict(asset, id="asset_broken", path=str(tmp_path / "gone.tiff"))
+    (tmp_path / "broken.tiff").write_bytes(b"not a picture")
+    broken = dict(asset, id="asset_broken", path=str(tmp_path / "broken.tiff"))
     job = services.media.ensure_proxy(broken)
     await drain(services)
     job = services.jobs.get(job["id"])
     assert job["status"] == "failed" and job["error"] and job["assetId"] == "asset_broken"
     assert services.media.ensure_proxy(broken)["id"] == job["id"]   # not retried in a loop
+    # A missing file starts no job at all; /media reports the file as missing.
+    assert services.media.ensure_proxy(dict(asset, id="asset_gone", path=str(tmp_path / "gone.tiff"))) is None
 
 
 async def test_shutdown_kills_running_proxy_and_removes_partial_file(store, services, media, monkeypatch):
@@ -192,7 +196,7 @@ async def test_shutdown_kills_running_proxy_and_removes_partial_file(store, serv
 
     monkeypatch.setattr(ffmpeg, "popen", realtime)
     [asset] = await import_(store, media["mpeg4.avi"])
-    out = services.media.proxy_path(store.project["id"], asset)
+    out = services.media.proxy_path(asset)
     while not transcode.partial_path(out).exists():
         await asyncio.sleep(0.02)
     async with saor.media.mount(FastAPI(), services):   # what the server enters and exits
