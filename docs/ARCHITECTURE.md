@@ -898,7 +898,7 @@ authoritative list is `GET /api/commands` (or the MCP tool list); each entry's
 ### Render — `render/commands.py`
 
 - `render_frame` R — `{time, width=960 (16..3840; height keeps the aspect, even)}` → `image_result(png, time, width, height)`. Uses the same FFmpeg pipeline as export, in a worker thread. This is how an agent sees the edit. A missing media file in use at that time → invalid_state.
-- `export_video` S — `{format="mp4"|"webm"|"gif", width? (default project width, even; height keeps the aspect), fps? (default project fps; gif default 15, max 30), quality="high"|"medium"|"low", start=0, end? (default duration), outputPath? (absolute; default `<workspace>/exports/<name>-<YYYYmmdd-HHMMSS>.<ext>`), includeAudio=true}` → `{jobId, outputPath, job, warnings?}`. Range: `start` at or after the end of the timeline → invalid_state; an `end` past it is cut to the timeline's end with a warning. Snapshots the project at start, so editing can continue. An existing file is never overwritten (a numeric suffix is added). mp4 = H.264 (yuv420p, BT.709, CRF 18/23/28, preset medium) + AAC 192k, `+faststart`; webm = VP9 (CRF 28/33/40, `-b:v 0`) + Opus 160k; gif = palettegen/paletteuse, no audio. Empty range → invalid_state; missing media → invalid_state naming the asset; encoder missing from this FFmpeg → unsupported.
+- `export_video` S — `{format="mp4"|"webm"|"gif", width? (default project width, even; height keeps the aspect), fps? (default project fps; gif default 15, max 30), quality="high"|"medium"|"low", start=0, end? (default duration), outputPath? (absolute; default `<workspace>/exports/<name>-<YYYYmmdd-HHMMSS>.<ext>`), includeAudio=true}` → `{jobId, outputPath, job, warnings?}`. Range: `start` at or after the end of the timeline → invalid_state; an `end` past it is cut to the timeline's end with a warning. Snapshots the project when called, so editing can continue. One export runs at a time (`MAX_RUNNING` in `render/export.py`): later ones stay `queued`, in the order asked, with `message` = their place in line ("waiting for 2 earlier exports to finish"), and start by themselves when the one before ends (done, failed or cancelled). Its output name is reserved as an empty file while it waits. An existing file is never overwritten (a numeric suffix is added). mp4 = H.264 (yuv420p, BT.709, CRF 18/23/28, preset medium) + AAC 192k, `+faststart`; webm = VP9 (CRF 28/33/40, `-b:v 0`) + Opus 160k; gif = palettegen/paletteuse, no audio. Empty range → invalid_state; missing media → invalid_state naming the asset; encoder missing from this FFmpeg → unsupported.
 - `get_audio_levels` R — `{start=0, end? (default duration), window? (s, ≥0.01, default 0.5), trackIds?, clipIds?}` → `{start, end, window, columns: ["time", "peak", "rms"], levels: [[time, peak, rms], …], warnings?}`. How an agent hears the edit: the export's mix measured per window (5.11); `time` = timeline seconds at the window's start, levels in dBFS with −100 for silence. `trackIds`/`clipIds` mix only those clips (their union), as if the rest were muted. At most 200 rows: a window that would give more is widened to the next 1-2-5 step (warning when the caller set it); a window above 1 s is whole seconds. Runs on a deep copy of the project in a worker thread (600 s FFmpeg timeout; about 10 s for a one-hour timeline). Warnings: `end` past the timeline (cut to it), a widened window, a requested track or clip that adds no sound (and why), peaks above 0 dBFS. Empty timeline or `start` at/after its end → invalid_state; `end` < `start` + 0.01 → invalid_params; unknown id → not_found; missing media → invalid_state.
 - `get_export_status` R — `{jobId}` → `{job}`.
 - `cancel_export` S — `{jobId}` → `{job}` (status `cancelled`; partial file removed). Already finished → invalid_state.
@@ -910,7 +910,7 @@ Export job:
  "createdAt": "…", "finishedAt": null, "format": "mp4", "outputPath": "C:/Users/me/SaorStudios/exports/demo-20261117-234500.mp4",
  "downloadUrl": "/api/exports/job_3/download", "error": null}
 ```
-`status`: queued → running → done | failed | cancelled. Jobs live in memory only.
+`status`: queued → running → done | failed | cancelled. Jobs live in memory only. A queued export that is cancelled never starts FFmpeg; its reserved file is deleted.
 
 ### Fonts — `render/commands.py`
 
@@ -1276,6 +1276,7 @@ render/levels.py    audio_levels(project, start, end, window, track_ids, clip_id
 render/export.py    class Exporter: async start(project, options) -> (job, warnings); status(job_id);
                         cancel(job_id, message=...)   # kills FFmpeg; the worker removes the partial file
                         list(); async shutdown()      # cancel unfinished exports, join workers, remove partial files
+                    # FIFO queue on the event loop, MAX_RUNNING = 1; a job's worker thread starts at its turn
                     # ffmpeg with -progress pipe:1 in a worker thread; job updates hop onto the event loop
 render/commands.py  render_frame, get_audio_levels, export_video, get_export_status, cancel_export, list_exports,
                     list_fonts

@@ -54,11 +54,15 @@ class Jobs:
 
     def update_threadsafe(self, job_id, **fields):
         """`update` from any thread. Without a known event loop (plain sync code) it applies directly."""
+        self.call_soon(lambda: self.update(job_id, **fields))
+
+    def call_soon(self, fn, *args):
+        """Run `fn(*args)` on the event loop from any thread; with no loop, or a closed one, run it right here."""
         loop = self.loop or _running_loop()
         if loop is None or loop.is_closed():
-            self.update(job_id, **fields)
+            fn(*args)
         else:
-            loop.call_soon_threadsafe(lambda: self.update(job_id, **fields))
+            loop.call_soon_threadsafe(fn, *args)
 
     def get(self, job_id):
         if job_id not in self.jobs:

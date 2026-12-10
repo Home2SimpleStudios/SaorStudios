@@ -165,7 +165,9 @@ Your client's tool list is authoritative; this table is a map.
    you changed.
 6. **Export** — `export_video` returns a `jobId`; poll `get_export_status`
    until `status` is `done` (the job has `outputPath`) or `failed` (the job has `error`);
-   `cancel_export` stops it. Without `outputPath` the file goes to the
+   `cancel_export` stops it. Exports run one at a time, in the order asked: the
+   others stay `queued`, with their place in line in `message`, and start by
+   themselves. Without `outputPath` the file goes to the
    workspace's `exports` folder. A range `end` past the timeline is cut to its
    end (with a warning); a `start` at or after the end is `invalid_state`.
 

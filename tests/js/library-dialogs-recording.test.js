@@ -6,7 +6,7 @@ import {
   TRANSITION_PRESETS,
 } from '../../saor/web/js/features/library/presets.js';
 import {
-  defaultExportForm, exportParams, fpsOptions, outputHeight, resolutionOptions,
+  defaultExportForm, exportParams, exportTitle, fpsOptions, outputHeight, resolutionOptions,
 } from '../../saor/web/js/features/dialogs/options.js';
 import { pipProps, recordingCommands } from '../../saor/web/js/features/recording/layout.js';
 
@@ -73,6 +73,13 @@ test('exportParams maps the form to export_video params', () => {
   assert.deepEqual([exportParams(custom, 12).params.start, exportParams(custom, 12).params.end], [2, 12]);
   assert.match(exportParams({ ...form, range: 'custom', start: 5, end: 5 }, 12).error, /after its start/);
   assert.match(exportParams(form, 0).error, /empty/);
+});
+
+test('exportTitle: a queued export reads as waiting its turn, not as starting', () => {
+  assert.equal(exportTitle({ status: 'queued', message: 'waiting for 2 earlier exports to finish' }), 'Queued');
+  assert.equal(exportTitle({ status: 'running', progress: 0.4 }), 'Rendering…');
+  assert.equal(exportTitle({ status: 'done' }), 'Export complete');
+  assert.equal(exportTitle({ status: 'failed' }), 'Export failed');
 });
 
 test('pipProps: a quarter of the frame width, bottom-right inside the margin', () => {
