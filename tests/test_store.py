@@ -343,6 +343,30 @@ def test_unreadable_last_project_does_not_stop_startup(tmp_path, capsys, content
     assert "proj_bad" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("stored, loaded", [(None, False), (True, True), (False, False)])
+async def test_projects_load_with_and_without_flip_x(store, stored, loaded):
+    """flipX is newer than some saved projects: a file without it loads as unflipped."""
+    await add_text(store, id="t")
+    data = saved(store)
+    clip = data["tracks"][0]["clips"][0]
+    del clip["flipX"]
+    if stored is not None:
+        clip["flipX"] = stored
+    store.workspace.save(data)
+    project = store.workspace.load(data["id"])
+    assert project["tracks"][0]["clips"][0]["flipX"] is loaded
+
+
+async def test_a_bad_flip_x_in_a_saved_project_is_rejected(store):
+    await add_text(store, id="t")
+    data = saved(store)
+    data["tracks"][0]["clips"][0]["flipX"] = "yes"
+    store.workspace.save(data)
+    with pytest.raises(CommandError) as info:
+        store.workspace.load(data["id"])
+    assert info.value.code == "invalid_params" and "flipX" in info.value.message
+
+
 async def test_failed_save_changes_nothing(store, monkeypatch):
     await store.execute("add_track", {})
     await store.execute("add_track", {})

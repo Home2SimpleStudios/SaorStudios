@@ -1,6 +1,6 @@
 // Draw one frame of the project onto a canvas, per ARCHITECTURE section 5.
 //
-// Order per clip (5.7): crop -> scale -> effects -> rotate -> opacity -> composite.
+// Order per clip (5.7): crop -> flip -> scale -> effects -> rotate -> opacity -> composite.
 // We never scale the canvas transform: sizes are multiplied out by hand
 // (r = scale × viewScale), so ctx.filter blur stays in device px whatever the
 // browser does with the transform, and the crop is a source rectangle (or a
@@ -17,6 +17,12 @@ export function effectsFilter(effects, viewScale) {
   if (b === 1 && k === 1 && s === 1 && blur === 0) return 'none';
   return `brightness(${b}) contrast(${k}) saturate(${s}) blur(${blur * viewScale}px)`;
 }
+
+/**
+ * flipX (5.7 step 3b): x of the line a flipped clip mirrors about, from the centre of a
+ * box `w` wide: the centre of its visible (cropped) part, so the visible rect does not move.
+ */
+export const mirrorAxis = (crop, w) => ((crop.left - crop.right) * w) / 2;
 
 /**
  * Paint the frame. `layers` come from geometry.buildLayers (bottom first).
@@ -45,6 +51,10 @@ export function drawFrame(ctx, project, layers, viewScale, source, theme) {
     ctx.globalAlpha = state.opacity;
     ctx.filter = effectsFilter(clip.effects, vs);
     const w = natural.width * r, h = natural.height * r;
+    if (clip.flipX && !src.placeholder) { // x -> 2·axis − x; placeholder labels stay readable
+      ctx.translate(2 * mirrorAxis(clip.crop, w), 0);
+      ctx.scale(-1, 1);
+    }
     if (src.image) drawMedia(ctx, src, clip.crop, w, h);
     else if (src.raster) drawRaster(ctx, src.raster, w, h, r);
     else if (src.placeholder) drawPlaceholder(ctx, src.placeholder, w, h, vs, theme);

@@ -12,8 +12,8 @@ from saor.render.fonts import FontRegistry
 from saor.render.frame import render_frame
 from saor.render.text import layout
 from test_render_support import (add_asset, add_clip, add_track, assert_box, assert_colour, bbox_of, bright_bbox,
-                                 expected_box, ff, frame_index_of, image_asset, media, needs_ffmpeg,  # noqa: F401
-                                 new_project, png_image, rotated_bounds, shape_clip)
+                                 colour_names, expected_box, ff, frame_index_of, image_asset, media,  # noqa: F401
+                                 needs_ffmpeg, new_project, png_image, rotated_bounds, shape_clip)
 
 pytestmark = needs_ffmpeg
 FONTS = FontRegistry()
@@ -90,6 +90,73 @@ def test_rotation_is_clockwise_about_the_centre(rotation):
     assert_box(bright_bbox(img, 100), rotated_bounds({"width": 120, "height": 40}, state), tol=2)
     if rotation == 90:  # clockwise in y-down coordinates: the right end swings to the bottom
         assert_colour(img.getpixel((150, 95 + 50)), (255, 255, 255))
+
+
+# ------------------------------------------------------------------ flipX (mirror in place)
+
+# The bands media (red | green | blue | white) at scale 0.5 in the 320x180 frame: 160x80 at the centre,
+# so the bands are 40 px wide from x = 80. A flip mirrors the visible part about its own centre line.
+FLIP_CASES = [
+    # crop, rotation, sample points, colours unflipped, colours flipped
+    ({}, 0, [(100, 90), (140, 90), (180, 90), (220, 90)],
+     ["red", "green", "blue", "white"], ["white", "blue", "green", "red"]),
+    ({"left": 0.25}, 0, [(100, 90), (140, 90), (180, 90), (220, 90)],        # red hidden: an uneven crop
+     ["black", "green", "blue", "white"], ["black", "white", "blue", "green"]),
+    ({"left": 0.25}, 90, [(160, 30), (160, 70), (160, 110), (160, 150)],      # clockwise: the left edge on top
+     ["black", "green", "blue", "white"], ["black", "white", "blue", "green"]),
+]
+
+
+def flip_project(media, kind, flip, crop, rotation):
+    project = new_project()
+    if kind == "image":
+        asset = image_asset(project, media, "bands")
+    else:
+        asset = add_asset(project, media["bands_video"], "video", 200, 100, duration=1.0, fps=10)
+    add_clip(project, add_track(project), kind, asset, scale=0.5, rotation=rotation, flipX=flip, crop=crop)
+    return project
+
+
+@pytest.mark.parametrize("crop, rotation, points, plain, mirrored", FLIP_CASES)
+@pytest.mark.parametrize("kind", ["image", "video"])
+def test_flip_x_mirrors_the_visible_part_in_place(media, kind, crop, rotation, points, plain, mirrored):
+    shown = {flip: render(flip_project(media, kind, flip, crop, rotation), 0.5) for flip in (False, True)}
+    assert colour_names(shown[False], points) == plain
+    assert colour_names(shown[True], points) == mirrored
+    assert_box(bright_bbox(shown[True], 10), bright_bbox(shown[False], 10))     # the visible rect stays put
+
+
+def test_flip_x_mirrors_text_ink_and_shadow_about_the_box_centre():
+    """Text ink outside its box (here a shadow 30 px to the right) goes to the other side."""
+    shown = {}
+    for flip in (False, True):
+        project = new_project()
+        add_clip(project, add_track(project), "text", x=150, y=90, flipX=flip, text={
+            "content": "L", "fontSize": 60, "shadow": {"color": "#ff0000", "offsetX": 30, "offsetY": 0, "blur": 0}})
+        shown[flip] = render(project, 0.0)
+    for colour in ((255, 255, 255), (255, 0, 0)):
+        left, top, right, bottom = bbox_of(shown[False], colour)
+        assert_box(bbox_of(shown[True], colour), (300 - right, top, 300 - left, bottom))   # about x = 150
+    assert bbox_of(shown[True], (255, 0, 0))[0] < bbox_of(shown[True], (255, 255, 255))[0]   # shadow on the left
+
+
+@pytest.mark.parametrize("crop", [{}, {"left": 0.2}])
+def test_flip_x_turns_an_arrow_round_in_place(crop):
+    shown = {}
+    for flip in (False, True):
+        project = new_project()
+        add_clip(project, add_track(project), "shape", x=160, y=90, flipX=flip, crop=crop, shape={
+            "kind": "arrow", "width": 200, "height": 60, "fill": None, "stroke": "#ffffff", "strokeWidth": 8})
+        shown[flip] = render(project, 0.0)
+    c = 160 + crop.get("left", 0) * 200 / 2                     # centre line of the visible rect
+    left, top, right, bottom = bright_bbox(shown[False], 128)
+    assert_box(bright_bbox(shown[True], 128), (2 * c - right, top, 2 * c - left, bottom))
+
+    def head_x(img):                                            # mean x of the columns taller than the 8 px shaft
+        grey = img.convert("L")
+        cols = [x for x in range(left, right) if sum(grey.getpixel((x, y)) > 128 for y in range(top, bottom)) > 12]
+        return sum(cols) / len(cols)
+    assert head_x(shown[False]) > c > head_x(shown[True])       # the head points right, and left once flipped
 
 
 def test_layering_hidden_tracks_and_background():

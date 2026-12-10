@@ -7,14 +7,14 @@ import { html } from '../../lib/html.js';
 import { clock } from '../../core/clock.js';
 import { commitClipProps, draftClipProps, localTime } from '../../core/edits.js';
 import { naturalSize } from '../../core/timing.js';
-import { Button, IconButton, ToggleButton } from '../../ui/index.js';
+import { Button, Field, IconButton, Switch, ToggleButton } from '../../ui/index.js';
 import { ANIMATABLE } from './fields.js';
 import {
   adjacentKeyframe, displayValue, frameTolerance, framesOf, keyframeNavLabel, keyframeState, keyframeTimes,
   toggleKeyframeCommand,
 } from './keyframes.js';
 import { centreProps, frameScale, resetTransformCommands } from './commands.js';
-import { send, sendAll, serverClip, settle, useClockValue } from './bind.js';
+import { send, sendAll, serverClip, settle, updateClip, useClockValue } from './bind.js';
 import { ClipSection, PropRow } from './controls.js';
 
 /** Commit transform props through core/edits (keyframed → keyframe at the playhead). */
@@ -73,10 +73,15 @@ export function TransformSection({ clip, project, asset }) {
   const natural = clip.type === 'shape' || (asset?.width && asset?.height) ? naturalSize(clip, project, asset) : null;
   const animated = keyframeTimes(clip).length > 0;
   const commit = (props) => commitTransform(clip.id, props);
+  const summary = `${Math.round(clip.scale * 100)}% · ${Math.round(clip.rotation)}°${clip.flipX ? ' · mirrored' : ''}`;
   return html`
-    <${ClipSection} title="Transform" summary=${`${Math.round(clip.scale * 100)}% · ${Math.round(clip.rotation)}°`}>
+    <${ClipSection} title="Transform" summary=${summary}>
       ${ANIMATABLE.map((prop) => html`<${AnimatedRow} key=${prop} clip=${clip} prop=${prop} fps=${project.fps} />`)}
       ${animated && html`<${KeyframeNav} clip=${clip} fps=${project.fps} />`}
+      <${Field} label="Mirror">
+        <${Switch} checked=${!!clip.flipX} aria-label="Mirror left to right"
+          onChange=${(flipX) => updateClip(clip.id, { flipX })} />
+      </${Field}>
       <div class="prop-actions">
         <${Button} size="sm" variant="ghost" onClick=${() => commit(centreProps(project))}>Centre</${Button}>
         ${natural && html`

@@ -69,7 +69,9 @@ export const FIELDS = {
 };
 
 // Which top-level fields each clip type has (model.EDITABLE_BY_TYPE + timing fields).
-const VISUAL = ['x', 'y', 'scale', 'rotation', 'opacity', 'crop', 'effects', 'transitionIn', 'transitionOut', 'keyframes'];
+const VISUAL = [
+  'x', 'y', 'scale', 'rotation', 'flipX', 'opacity', 'crop', 'effects', 'transitionIn', 'transitionOut', 'keyframes',
+];
 const AUDIO = ['volume', 'muted', 'audioFadeIn', 'audioFadeOut'];
 const TIMING = ['start', 'duration'];
 const SOURCE = ['trimStart', 'speed'];

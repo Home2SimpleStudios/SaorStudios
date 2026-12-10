@@ -9,7 +9,7 @@ import {
 import { DRIFT, SEEK_EPS, clipGains, nearbyMediaClips, syncAction } from '../../saor/web/js/features/preview/mediaSync.js';
 import { cssFont, measureTextClip, resolveFont } from '../../saor/web/js/features/preview/textLayout.js';
 import { accepts, dropCommand } from '../../saor/web/js/features/preview/drop.js';
-import { effectsFilter } from '../../saor/web/js/features/preview/compositor.js';
+import { effectsFilter, mirrorAxis } from '../../saor/web/js/features/preview/compositor.js';
 
 const close = (a, b, tol = 1e-9) => assert.ok(Math.abs(a - b) <= tol, `${a} != ${b}`);
 const W = 1920, H = 1080;
@@ -206,6 +206,21 @@ test('dropCommand maps library payloads to commands at the playhead', () => {
 });
 
 // ------------------------------------------------------------------ effects
+
+test('mirrorAxis: a flipped clip mirrors its visible part onto itself (5.7 step 3b)', () => {
+  const w = 400;
+  assert.equal(mirrorAxis(NO_CROP, w), 0);                             // uncropped: the box centre
+  const crops = [{ ...NO_CROP, left: 0.25 }, { ...NO_CROP, right: 0.4 }, { left: 0.1, top: 0.2, right: 0.35, bottom: 0 }];
+  for (const crop of crops) {
+    const a = mirrorAxis(crop, w);
+    const visible = [-w / 2 + crop.left * w, w / 2 - crop.right * w];    // box-centre coordinates
+    const mirrored = visible.map((x) => 2 * a - x).reverse();             // x -> 2a - x
+    close(mirrored[0], visible[0]);
+    close(mirrored[1], visible[1]);
+    // Same line as the renderer's: the centre of cropRect (timing.crop_rect), here from the box's left edge.
+    close(a + w / 2, crop.left * w + ((1 - crop.left - crop.right) * w) / 2);
+  }
+});
 
 test('effectsFilter: none when neutral, CSS order with blur in view px', () => {
   assert.equal(effectsFilter({ brightness: 1, contrast: 1, saturation: 1, blur: 0 }, 0.5), 'none');

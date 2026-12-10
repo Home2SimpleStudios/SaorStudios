@@ -132,6 +132,60 @@ async def test_no_box_without_a_known_size(store):
     assert "box" not in r and "box" not in await store.execute("get_clip", {"clipId": "bare"})
 
 
+# ------------------------------------------------------------------ flipX (mirror)
+
+async def timeline_clip(store, clip_id):
+    return next(c for tr in (await store.execute("get_timeline"))["tracks"] for c in tr["clips"] if c["id"] == clip_id)
+
+
+async def test_flip_x_mirrors_in_place_and_undoes(store):
+    image(store)
+    crop = {"left": 0.3, "top": 0.1, "right": 0.05, "bottom": 0}       # uneven on purpose
+    r = await store.execute("add_clip", {"assetId": "asset_1", "id": "logo", "props": {"scale": 0.5, "crop": crop}})
+    box = r["box"]
+    assert clip_of(store, "logo")["flipX"] is False and "flipX" not in await timeline_clip(store, "logo")
+    assert await store.execute("update_clip", {"clipId": "logo", "patch": {"flipX": True}}) == {
+        "clipId": "logo", "box": box}                                   # the visible rect does not move
+    assert (await store.execute("get_clip", {"clipId": "logo"}))["clip"]["flipX"] is True
+    assert (await timeline_clip(store, "logo"))["flipX"] is True
+    await store.execute("update_clip", {"clipId": "logo", "patch": {"flipX": False}})
+    assert "flipX" not in await timeline_clip(store, "logo")
+    await store.execute("undo")
+    assert clip_of(store, "logo")["flipX"] is True
+    await store.execute("redo")
+    assert clip_of(store, "logo")["flipX"] is False
+    await undo_restores(store, "update_clip", {"clipId": "logo", "patch": {"flipX": True, "rotation": 30}})
+
+
+async def test_flip_x_through_add_clip_props_and_on_every_visual_type(store):
+    image(store)
+    await store.execute("add_clip", {"assetId": "asset_1", "id": "img", "props": {"flipX": True}})
+    await store.execute("add_text", {"content": "Hi", "id": "t"})
+    await store.execute("add_shape", {"kind": "arrow", "id": "arrow"})
+    for clip_id in ("t", "arrow"):
+        await store.execute("update_clip", {"clipId": clip_id, "patch": {"flipX": True}})
+    assert [clip_of(store, c)["flipX"] for c in ("img", "t", "arrow")] == [True, True, True]
+
+
+async def test_flip_x_errors(store):
+    await video(store, type="audio", id="snd")
+    await expect_error(store, "invalid_params", "update_clip", {"clipId": "snd", "patch": {"flipX": True}},
+                       "do not apply to audio clip")
+    t = await text(store)
+    await expect_error(store, "invalid_params", "update_clip", {"clipId": t["clipId"], "patch": {"flipX": "yes"}},
+                       "flipX")
+    await expect_error(store, "invalid_params", "set_keyframe",
+                       {"clipId": t["clipId"], "property": "flipX", "time": 0, "value": 1}, "property")
+
+
+async def test_split_and_duplicate_keep_the_flip(store):
+    await text(store, id="t")
+    await store.execute("update_clip", {"clipId": "t", "patch": {"flipX": True}})
+    await store.execute("split_clip", {"clipId": "t", "time": 2, "rightId": "t2"})
+    copies = (await store.execute("duplicate_clips", {"clipIds": ["t2"]}))["clipIds"]
+    assert [clip_of(store, c)["flipX"] for c in ("t", "t2", copies["t2"])] == [True, True, True]
+
+
 # ------------------------------------------------------------------ update_clip timing
 
 async def test_update_clip_timing_fields(store):

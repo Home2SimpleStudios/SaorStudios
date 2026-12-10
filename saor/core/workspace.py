@@ -15,7 +15,7 @@ import shutil
 from pathlib import Path
 
 from .errors import CommandError
-from .model import validate_project
+from .model import fill_defaults, validate_project
 
 _SAFE_ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
@@ -62,7 +62,7 @@ class Workspace:
         if not path.is_file():
             ids = ", ".join(p["id"] for p in self.list()) or "none"
             raise CommandError("not_found", f"No project with id '{project_id}'. Existing projects: {ids}.")
-        project = json.loads(path.read_text(encoding="utf-8"))
+        project = fill_defaults(json.loads(path.read_text(encoding="utf-8")))
         validate_project(project)
         return project
 

@@ -84,7 +84,7 @@ SHAPE_FIELDS = {
     "width": num("Box width.", 1, 100000),
     "height": num("Box height.", 1, 100000),
     "fill": nullable(hex_color("rect/ellipse fill; null = none.")),
-    "stroke": nullable(hex_color("Outline, or the line colour of line/arrow; null = none.")),
+    "stroke": nullable(hex_color("Outline, or line/arrow colour; null = none.")),
     "strokeWidth": num("Outline/line thickness.", 0, 1000),
     "radius": num("rect corner radius.", 0, 100000),
 }
@@ -96,6 +96,7 @@ FIELD_SCHEMAS = {
     "y": pixels("Centre y (0 = top edge)."),
     "scale": num("1 = natural size: media fitted to the frame, not its pixel size.", 0, 100),
     "rotation": num("Degrees clockwise.", -36000, 36000),
+    "flipX": boolean("Mirror left-right in place."),
     "opacity": num(None, 0, 1),
     "crop": obj({k: num(None, 0, 1) for k in ("left", "top", "right", "bottom")},
                 description="Fraction of the source hidden at each edge (a mask; nothing moves). "
@@ -109,8 +110,8 @@ FIELD_SCHEMAS = {
     # audio
     "volume": num("Linear gain; 1 = original.", 0, 2),
     "muted": boolean(None),
-    "audioFadeIn": num("Linear fade length; at most the clip duration.", 0, 3600),
-    "audioFadeOut": num("Linear fade length; at most the clip duration.", 0, 3600),
+    "audioFadeIn": num("Linear fade; at most the clip duration.", 0, 3600),
+    "audioFadeOut": num("Linear fade; at most the clip duration.", 0, 3600),
     # type-specific groups
     "text": obj(TEXT_FIELDS, description="Text clips only."),
     "shape": obj(SHAPE_FIELDS, description="Shape clips only."),
@@ -126,7 +127,7 @@ TIMING_FIELDS = {
     "speed": num("Playback rate, pitch preserved (video/audio).", SPEED_RANGE[0], SPEED_RANGE[1]),
 }
 
-_VISUAL = ["x", "y", "scale", "rotation", "opacity", "crop", "effects", "transitionIn", "transitionOut"]
+_VISUAL = ["x", "y", "scale", "rotation", "flipX", "opacity", "crop", "effects", "transitionIn", "transitionOut"]
 _AUDIO = ["volume", "muted", "audioFadeIn", "audioFadeOut"]
 EDITABLE_BY_TYPE = {
     "video": ["name"] + _VISUAL + _AUDIO,
@@ -170,10 +171,9 @@ def patch_schema(clip_type):
 def any_patch_schema():
     """Union of all editable fields; per-type applicability is checked in validate_patch."""
     return obj(dict(FIELD_SCHEMAS), description=(
-        "Clip fields, deep-merged: objects merge key by key, null clears a nullable object "
-        "(transitionIn/Out, text.background/stroke/shadow), other values replace. Units: seconds, "
-        "project px; colours '#rrggbb' or '#rrggbbaa'. Fields that do not apply to the clip type "
-        "are rejected."))
+        "Clip fields, deep-merged: objects merge key by key, null clears a nullable object, other values "
+        "replace. Units: seconds, project px; colours '#rrggbb' or '#rrggbbaa'. Fields that do not apply "
+        "to the clip type are rejected."))
 
 
 # ---------------------------------------------------------------- factories
@@ -203,8 +203,8 @@ def new_clip(project, clip_type, asset=None, clip_id=None):
         clip.update(trimStart=0.0, speed=1.0, duration=float(asset["duration"]))
     if clip_type in VISUAL_TYPES:
         clip.update(
-            x=project["width"] / 2, y=project["height"] / 2, scale=1.0, rotation=0.0, opacity=1.0,
-            crop={"left": 0, "top": 0, "right": 0, "bottom": 0},
+            x=project["width"] / 2, y=project["height"] / 2, scale=1.0, rotation=0.0, flipX=False,
+            opacity=1.0, crop={"left": 0, "top": 0, "right": 0, "bottom": 0},
             effects={"brightness": 1, "contrast": 1, "saturation": 1, "blur": 0},
             transitionIn=None, transitionOut=None, keyframes={},
         )
@@ -440,6 +440,18 @@ def validate_clip(project, clip):
                 problems.append(f"{key} {clip[key]} exceeds clip duration {clip['duration']:g}")
     if problems:
         raise CommandError("invalid_params", "; ".join(problems), {"problems": problems})
+
+
+def fill_defaults(project):
+    """Add clip fields that are newer than the saved file, with their defaults (flipX).
+
+    Builds from before a field existed still load files that carry it: validate_clip
+    only reads the fields it knows.
+    """
+    for _, clip in iter_clips(project):
+        if clip.get("type") in VISUAL_TYPES:
+            clip.setdefault("flipX", False)
+    return project
 
 
 def validate_project(project):
