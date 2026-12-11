@@ -274,7 +274,7 @@ Flat dict; which groups exist depends on `type`:
 | common | id, type, name, start, duration | all |
 | asset | assetId | video, audio, image |
 | source timing | trimStart, speed | video, audio |
-| visual | x, y, scale, rotation, opacity, crop, effects, transitionIn, transitionOut, keyframes | video, image, text, shape |
+| visual | x, y, scale, rotation, flipX, opacity, crop, effects, transitionIn, transitionOut, keyframes | video, image, text, shape |
 | audio | volume, muted, audioFadeIn, audioFadeOut | video, audio |
 | text | text {…} | text |
 | shape | shape {…} | shape |
@@ -289,6 +289,7 @@ Flat dict; which groups exist depends on `type`:
 | x, y | ±100000 | canvas centre (width/2, height/2) | centre of the clip in project px |
 | scale | 0..100 | 1 | 1 = natural size (5.6): media fitted to the frame, not its pixel size |
 | rotation | ±36000° | 0 | clockwise about the centre |
+| flipX | bool | false | mirror left-right in place: about the centre line of the visible (cropped) part, so `box` does not move (5.7 step 3b). Not animatable. Projects saved before the field existed load with false (`model.fill_defaults`); older builds ignore it |
 | opacity | 0..1 | 1 | |
 | crop | {left,top,right,bottom} each 0..1, left+right<1, top+bottom<1 | all 0 | fractions of the source hidden at each edge; masks only, does not move or re-fit |
 | effects | {brightness 0..3 (1), contrast 0..3 (1), saturation 0..3 (1), blur 0..100 (0)} | | CSS filter semantics (5.8) |
@@ -491,6 +492,11 @@ For a visual clip at t with state S and natural size (nw, nh):
    clipped to their natural box. Text is not clipped when all crop values are 0
    (stroke, shadow and italics may spill out of the box, 5.9); with any crop set
    it is clipped to the crop rect.
+3b. **Flip** (`flipX`): the visible part is mirrored left-right about its own
+   vertical centre line, `x' = 2·cx − x` with `cx = nw·(1 + left − right)/2`
+   (the centre of `crop_rect`). The visible rect, and so `box`, does not move.
+   `crop` stays in source coordinates: on a flipped clip the source's left edge
+   is drawn on the right, and changing an uneven crop slides the picture.
 4. **Scale** about the box centre by S.scale → drawn rect
    `drawn_rect = (x − nw·s/2, y − nh·s/2, nw·s, nh·s)`.
 5. **Effects** (5.8) on the scaled layer.
@@ -506,9 +512,12 @@ multiplied by that scale.
 Canvas recipe: `ctx.save(); ctx.translate(x, y); ctx.rotate(rad); ctx.scale(s, s);
 ctx.globalAlpha = opacity; ctx.filter = effectsFilter; clip to crop rect
 (centred box coords); drawImage(source, -nw/2, -nh/2, nw, nh); ctx.restore()`.
+A flipped clip adds `ctx.translate(2·a, 0); ctx.scale(-1, 1)` after the rotation,
+with `a = (left − right)·nw/2` (`mirrorAxis` in `compositor.js`).
 
 FFmpeg recipe (`render/graph.py`): each visual clip becomes one layer stream on
 the output frame grid: timing (seek, speed, hold last frame) → crop → pre-scale
+→ flip (`hflip`, with the layer origin mirrored about `cx`: `graph.mirror`)
 → colour effects → opacity → premultiply → blur → one `perspective` warp whose
 destination corners are the rotated, scaled box (corners are FFmpeg expressions
 of the frame number when the clip moves; a clip that never moves or rotates is
@@ -834,7 +843,7 @@ authoritative list is `GET /api/commands` (or the MCP tool list); each entry's
    "markers": [{"id": "marker_1", "time": 5, "label": "cut here"}],
    "ui": {"playhead": 3.2, "selection": ["clip_1"], "playing": false}}
   ```
-  `label` = text content (first 60 chars) for text, `kind` for shapes, name otherwise. Tracks listed bottom (index 0) to top. A clip also carries each look field (visual clips: x, y, scale, rotation, opacity, crop, effects) and sound field (video/audio: volume, muted, audioFadeIn, audioFadeOut) whose value differs from a new clip's default; for `effects` only the changed keys. An untouched clip carries none (e.g. `"volume": 0.6, "effects": {"saturation": 0}`).
+  `label` = text content (first 60 chars) for text, `kind` for shapes, name otherwise. Tracks listed bottom (index 0) to top. A clip also carries each look field (visual clips: x, y, scale, rotation, flipX, opacity, crop, effects) and sound field (video/audio: volume, muted, audioFadeIn, audioFadeOut) whose value differs from a new clip's default; for `effects` only the changed keys. An untouched clip carries none (e.g. `"volume": 0.6, "effects": {"saturation": 0}`).
 
 ### Assets — `media/commands.py`
 

@@ -6,8 +6,8 @@ How a project becomes one filter graph
   composited over it in track order with `overlay` (5.2).
 * Each visual clip becomes one premultiplied RGBA layer stream on the output frame
   grid (frame n at range start + n/fps). Read one clip's chain top to bottom:
-      timing (seek, speed, hold last frame) -> crop -> pre-scale -> colour effects
-      -> opacity -> premultiply -> blur -> warp (x, y, scale, rotation) -> overlay
+      timing (seek, speed, hold last frame) -> crop -> pre-scale -> flip -> colour
+      effects -> opacity -> premultiply -> blur -> warp (x, y, scale, rotation) -> overlay
 * Geometry is ONE `perspective` warp (sense=destination) whose four destination
   corners are the clip's rotated, scaled box. When the clip moves, the corners are
   FFmpeg expressions of the frame number built from the same keyframe/easing
@@ -296,6 +296,18 @@ def crop_and_scale(crop, layer):
     return filters + [f"scale={layer['size'][0]}:{layer['size'][1]}:flags=lanczos", "format=rgba"]
 
 
+def mirror(clip, natural, layer):
+    """flipX (5.7 step 3b): `hflip`, with the layer origin moved so the picture mirrors about
+    the vertical centre line of the crop rect. The visible rect (`box`) does not move; for
+    text, ink outside the box (shadow, stroke) goes to the other side."""
+    if not clip.get("flipX"):
+        return []
+    cr = timing.crop_rect(natural, clip["crop"])
+    (ox, oy), lw, kx = layer["origin"], layer["size"][0], layer["k"][0]
+    layer["origin"] = (2 * cr["left"] + cr["width"] - ox - lw / kx, oy)
+    return ["hflip"]
+
+
 def color_effects(effects):
     """5.8 steps 1-3 on straight RGBA. Saturation runs in float so nothing clamps mid-way;
     above 2 it is split into two passes of sqrt(s) (saturate(a)*saturate(b) = saturate(ab))
@@ -324,7 +336,7 @@ def video_layer(g, idx, seek, length, project, clip, asset, out, na, nb, tag):
         return None
     layer = media_geometry(natural, clip["crop"], k)
     filters = video_timing(clip, out, seek, length, na, nb) + crop_and_scale(clip["crop"], layer)
-    filters += color_effects(clip["effects"])
+    filters += mirror(clip, natural, layer) + color_effects(clip["effects"])
     return finish_layer(g, f"[{idx}:v]", filters, project, clip, natural, layer, states, out, na, tag)
 
 
@@ -337,8 +349,8 @@ def image_layer(g, project, clip, asset, path, out, na, nb, tag):
     layer = media_geometry(natural, clip["crop"], k)
     idx = add_input(g, "-i", path)
     # Everything static happens once, before the picture is looped.
-    filters = ["trim=end_frame=1", *crop_and_scale(clip["crop"], layer), *color_effects(clip["effects"]),
-               *still_timing(out, na, nb)]
+    filters = ["trim=end_frame=1", *crop_and_scale(clip["crop"], layer), *mirror(clip, natural, layer),
+               *color_effects(clip["effects"]), *still_timing(out, na, nb)]
     return finish_layer(g, f"[{idx}:v]", filters, project, clip, natural, layer, states, out, na, tag)
 
 
@@ -367,7 +379,8 @@ def graphic_layer(g, project, clip, out, na, nb, tmpdir, fonts, tag):
     img.save(png, compress_level=1)
     idx = add_input(g, "-i", png)
     layer = {"size": img.size, "origin": (-ox / k, -oy / k), "k": (k, k)}
-    filters = ["format=rgba", *color_effects(clip["effects"]), *still_timing(out, na, nb)]
+    filters = ["format=rgba", *mirror(clip, natural, layer), *color_effects(clip["effects"]),
+               *still_timing(out, na, nb)]
     return finish_layer(g, f"[{idx}:v]", filters, project, clip, natural, layer, states, out, na, tag)
 
 

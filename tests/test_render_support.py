@@ -26,6 +26,9 @@ needs_ffmpeg = pytest.mark.skipif(not (FFMPEG and FFPROBE), reason="FFmpeg/ffpro
 # versions and CPU types, can never change which frame a test reads.
 COUNTER_STEP = 30
 COUNTER = "format=gray,geq=lum='16+30*if(lt(X,W/2),floor(N/8),mod(N,8))',format=yuv420p"
+# The "bands" media, left to right, and the colours a pixel is matched against (colour_names).
+BAND_ORDER = ("red", "green", "blue", "white")
+BANDS = {"red": (255, 0, 0), "green": (0, 255, 0), "blue": (0, 0, 255), "white": (255, 255, 255), "black": (0, 0, 0)}
 
 
 def ff(*args):
@@ -57,6 +60,17 @@ def media(tmp_path_factory):
                                ("tone_colour", (64, 64), (100, 50, 200)), ("grey", (64, 64), (128, 128, 128))):
         files[name] = d / f"{name}.png"
         Image.new("RGB", size, colour).save(files[name])
+    # Four vertical bands, red | green | blue | white (200x100): shows a left-right mirror (flipX).
+    files["bands"] = d / "bands.png"
+    bands = Image.new("RGB", (200, 100))
+    for i, name in enumerate(BAND_ORDER):
+        bands.paste(BANDS[name], (50 * i, 0, 50 * i + 50, 100))
+    bands.save(files["bands"])
+    files["bands_video"] = d / "bands.mp4"
+    boxes = ",".join(f"drawbox=x={50 * i}:y=0:w=50:h=100:c={c}:t=fill"
+                     for i, c in ((1, "lime"), (2, "blue"), (3, "white")))
+    ff("-f", "lavfi", "-i", f"color=c=red:s=200x100:r=10:d=1,format=yuv444p,{boxes}", "-c:v", "libx264", "-qp", "0",
+       "-pix_fmt", "yuv444p", files["bands_video"])
     # A white square on transparent: for blur edge measurements.
     files["white"] = d / "white.png"
     Image.new("RGBA", (100, 100), (255, 255, 255, 255)).save(files["white"])
@@ -171,6 +185,13 @@ def assert_box(actual, expected, tol=1.0):
 def assert_colour(actual, expected, tol=2):
     """Colours of drawn layers match within `tol` levels: FFmpeg versions round the overlay blend differently."""
     assert all(abs(a - e) <= tol for a, e in zip(actual, expected)), f"colour {actual} != expected {expected} (±{tol})"
+
+
+def colour_names(img, points):
+    """The nearest BANDS colour at each point: robust to lossy encoding and blend rounding."""
+    def nearest(rgb):
+        return min(BANDS, key=lambda name: sum((a - b) ** 2 for a, b in zip(rgb, BANDS[name])))
+    return [nearest(img.convert("RGB").getpixel(p)) for p in points]
 
 
 def frame_index_of(img):

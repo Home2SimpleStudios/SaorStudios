@@ -63,6 +63,8 @@ test('applies follows EDITABLE_BY_TYPE', () => {
   assert.ok(applies('video', 'trimStart'));
   assert.ok(applies('shape', 'crop.left'));
   assert.ok(!applies('text', 'volume'));
+  for (const type of ['video', 'image', 'text', 'shape']) assert.ok(applies(type, 'flipX'), type);
+  assert.ok(!applies('audio', 'flipX'));
 });
 
 test('every field has a label and a valid range', () => {
@@ -137,6 +139,8 @@ test('fit / fill scale and reset transform', () => {
   assert.deepEqual(cmds.map((c) => c.name), ['clear_keyframes', 'update_clip']);
   assert.deepEqual(cmds[1].params.patch, { x: 960, y: 540, scale: 1, rotation: 0, opacity: 1 });
   assert.deepEqual(resetTransformCommands(textClip(), project).map((c) => c.name), ['update_clip']);
+  // A flip corrects the source, like crop: Reset leaves it alone.
+  assert.ok(!('flipX' in resetTransformCommands(textClip({ flipX: true }), project)[0].params.patch));
 });
 
 test('speed draft keeps the source range unless keepDuration', () => {

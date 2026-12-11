@@ -149,7 +149,8 @@ Your client's tool list is authoritative; this table is a map.
 2. **Look** — `get_timeline` gives the project settings, assets, tracks (index
    0 = bottom layer) with their clips and ids, markers, and the user's playhead
    and selection. Each clip also lists the look and sound fields that differ
-   from the defaults (position, scale, opacity, crop, effects, volume, fades).
+   from the defaults (position, scale, flip, opacity, crop, effects, volume,
+   fades).
 3. **Edit** — prefer one `batch` per logical change: it is all-or-nothing and
    one undo step. Give new tracks/clips your own ids (`"id": "title"`); ids are
    permanent, so later commands, in the batch or after it, can refer to them.

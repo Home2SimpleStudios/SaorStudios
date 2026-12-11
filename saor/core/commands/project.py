@@ -153,7 +153,7 @@ def rename_project(ctx, p):
     return {"projectId": p["projectId"], "name": p["name"]}
 
 
-LOOK = ("x", "y", "scale", "rotation", "opacity", "crop", "effects")
+LOOK = ("x", "y", "scale", "rotation", "flipX", "opacity", "crop", "effects")
 SOUND = ("volume", "muted", "audioFadeIn", "audioFadeOut")
 STUB_ASSET = {"id": "", "name": "", "duration": 0.0}     # new_clip needs one for media types
 

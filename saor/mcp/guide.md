@@ -19,6 +19,11 @@ Units and coordinates
   width at scale 1; the `box` in clip results gives the drawn size.
 - `rotation` in degrees clockwise; `opacity` 0..1; colours `#rrggbb` or
   `#rrggbbaa`.
+- `flipX: true` mirrors a clip left-right in place (same `box`): use it for a
+  source that arrives mirrored, such as a camera or programme feed whose text
+  reads backwards. `crop` stays in source coordinates, so on a mirrored clip
+  the source's left edge is drawn on the right, and changing an uneven crop
+  afterwards slides the picture: crop first, then flip.
 
 Project = settings (`width`, `height`, `fps`, `backgroundColor`) + `assets`
 (imported media) + `tracks` + `markers`. Duration = end of the last clip.
@@ -38,9 +43,9 @@ Clip types
 | text | - | `text` {content, fontFamily, fontSize, fontWeight, italic, color, align, lineHeight, boxWidth, background, stroke, shadow} |
 | shape | - | `shape` {kind rect/ellipse/line/arrow, width, height, fill, stroke, strokeWidth, radius} |
 
-Visual fields (video, image, text, shape): `x, y, scale, rotation, opacity`,
-`crop` {left, top, right, bottom as fractions 0..1}, `effects` {brightness,
-contrast, saturation (1 = unchanged), blur (px)}, `transitionIn` /
+Visual fields (video, image, text, shape): `x, y, scale, rotation, flipX,
+opacity`, `crop` {left, top, right, bottom as fractions 0..1}, `effects`
+{brightness, contrast, saturation (1 = unchanged), blur (px)}, `transitionIn` /
 `transitionOut` {type: fade | zoom | slide-left | slide-right | slide-up |
 slide-down, duration}, `keyframes` {x|y|scale|rotation|opacity: [{time, value,
 easing}]}. Easing: linear, easeIn, easeOut, easeInOut, hold. A property with

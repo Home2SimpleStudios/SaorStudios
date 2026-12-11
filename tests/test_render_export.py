@@ -19,8 +19,8 @@ from saor.render.graph import audio_channels, build_graph
 from saor.server.app import create_app
 from conftest import BASE_URL
 from test_render_support import (add_asset, add_clip, add_track, assert_box, audio_samples, bright_bbox,  # noqa: F401
-                                 media, needs_ffmpeg, new_project, png_image, probe, rms, rotated_bounds,
-                                 shape_clip, video_frames)
+                                 colour_names, media, needs_ffmpeg, new_project, png_image, probe, rms,
+                                 rotated_bounds, shape_clip, video_frames)
 
 pytestmark = needs_ffmpeg
 TONE_RMS = 0.5 / math.sqrt(2)     # the 1 kHz test tones have amplitude 0.5
@@ -288,6 +288,24 @@ async def test_keyframed_position_scale_rotation_opacity_in_exported_video(store
     assert streams(probe(path), "audio") == []
     frames = video_frames(path, (320, 180))
     assert check_frames(project, clip, frames, {"width": 80, "height": 40}) >= 25
+
+
+@pytest.mark.parametrize("rotation, points", [
+    (0, [(100, 90), (140, 90), (180, 90), (220, 90)]),         # static and upright: overlaid without the warp
+    (90, [(160, 30), (160, 70), (160, 110), (160, 150)]),      # rotated: the perspective warp
+])
+async def test_flipped_cropped_video_in_exported_file(store, media, rotation, points):
+    """The bands video (red | green | blue | white) cropped to hide red, then flipped: the visible part is
+    mirrored in place, as in test_render_frame.test_flip_x_mirrors_the_visible_part_in_place."""
+    project = new_project()
+    asset = add_asset(project, media["bands_video"], "video", 200, 100, duration=1.0, fps=10)
+    add_clip(project, add_track(project), "video", asset, scale=0.5, rotation=rotation, flipX=True,
+             crop={"left": 0.25})
+    path, _ = await export(store, project, includeAudio=False)
+    frames = video_frames(path, (320, 180))
+    assert len(frames) == 10
+    for n in (0, 5, 9):
+        assert colour_names(frames[n], points) == ["black", "white", "blue", "green"], f"frame {n}"
 
 
 # ------------------------------------------------------------------ audio
