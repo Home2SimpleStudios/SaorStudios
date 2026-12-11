@@ -205,7 +205,7 @@ async def test_the_original_media_is_measured_not_the_preview_proxy(store, servi
     clip = tone(project, media, duration=2.0)
     asset = project["assets"][0]
     asset["codecs"] = {"video": None, "audio": "wmav2"}                  # needs a proxy for the browser
-    proxy = services.media.proxy_path(project["id"], asset)
+    proxy = services.media.proxy_path(asset)
     proxy.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run([FFMPEG, "-v", "error", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-t", "4",
                     "-c:a", "aac", str(proxy)], check=True)                # a silent "proxy"

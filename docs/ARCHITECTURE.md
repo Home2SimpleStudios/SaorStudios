@@ -246,7 +246,7 @@ Filled from ffprobe by `media/probe.py` on import.
 | codecs | `{video, audio}` codec names or null; used to decide on proxies |
 
 There is no `proxy` field. Whether a browser-playable proxy exists is service
-state (a file in `cache/`, progress reported as a job of kind `proxy`), so undo
+state (a file in the workspace's `proxies/`, progress reported as a job of kind `proxy`), so undo
 snapshots and background work never conflict. `/media/{id}` serves the proxy
 when it is ready.
 
@@ -947,7 +947,18 @@ Not implemented: captions/transcription, cursor effects, nested timelines.
 | `GET /media/{assetId}/waveform?peaksPerSecond=100` | `{"peaksPerSecond": 100, "duration": 12.48, "peaks": [0.0, 0.12, …]}` — max \|sample\| of the mono mix per bucket, 0..1, 3 decimals, `ceil(duration·pps)` values (pps 1..1000). No audio → 404. |
 
 Proxies (`media/transcode.py`; `proxy_kind(asset)` decides): media the browser
-cannot play gets a `proxy` job that writes `cache/proxy-<assetId>.<ext>`.
+cannot play gets a `proxy` job that writes
+`<workspace>/proxies/<pathKey>-<versionKey>.<ext>`. A proxy belongs to the
+source file as it is, not to an asset or a project: `pathKey` is a hash of the
+file's path (`normpath` + `normcase`, so one file however it is spelled) and
+`versionKey` a hash of its size and modification time. Every project in the
+workspace that imports the same file uses the same proxy, so a second project
+plays it at once, and assets asking while it is being made join the running job
+(their ids are added to the job's `assetIds`). At most one job runs per file.
+When the file changes, its name no longer matches the old proxy, which is never
+served again; a new one is made and the old version deleted. Copies of a file
+at different paths (`import_media copy=true`, uploads) are different files and
+get their own proxies. A missing file gets no job.
 
 | asset | plays as-is when | otherwise proxied to |
 |---|---|---|
@@ -956,11 +967,33 @@ cannot play gets a `proxy` job that writes `cache/proxy-<assetId>.<ext>`.
 | image | `.png`/`.apng`/`.jpg`/`.jpeg`/`.jfif`/`.webp`/`.gif`/`.avif` | `.png` (e.g. BMP, TIFF) |
 
 While a proxy is pending, `/media/{id}` serves the original. On completion the
-`job` message (kind `proxy`, `assetId`) tells the preview to reload that
-element. `/media/{id}` also starts a missing proxy, which covers server
+`job` message (kind `proxy`, `assetIds`) tells the preview to reload those
+elements. `/media/{id}` also starts a missing proxy, which covers server
 restarts and reopened projects. A failed proxy is not retried until the server
-restarts. Proxies are a preview convenience only; export always reads the
-original file.
+restarts (or the file changes). Proxies are a preview convenience only; export
+always reads the original file.
+
+Proxy clean-up happens once, at server start, before requests are taken
+(`MediaLibrary.tidy_proxies`). Deleting a project never deletes a proxy. The
+pass:
+
+- adopts proxies that versions before shared proxies kept per project
+  (`cache/proxy-<assetId>.<ext>`): one is moved to its shared name when its
+  file still has the size recorded at import and was not modified after the
+  proxy was written. The move is a rename, so it is instant. Stale ones stay
+  where they are, unused. `ensure_proxy` makes the same check before it would
+  start a job, which covers a file that comes back during a session;
+- deletes proxies of paths no project uses, leftover partial files, and other
+  versions of a file. It keeps the version matching the file as it is now; if
+  the file cannot be read, it keeps the newest.
+
+The pass only deletes names it makes, and nothing written in the last hour.
+Another server on the same workspace may be writing or serving such a file;
+ffmpeg writes its output every few seconds. If any `project.json` cannot be
+read, the pass deletes nothing.
+
+After the first start on this version, proxies live in `proxies/`; an older
+build no longer finds them and makes them again.
 
 Recordings without a duration (browser `MediaRecorder` WebM) are repaired on
 import: stream-copy remux, falling back to a re-encode. A file the user owns is
@@ -1116,7 +1149,7 @@ class History: push(snapshot), undo(current), redo(current), clear(), undo_stack
 class Context: project, store, services, source, prepared
 
 # workspace.py
-class Workspace(root): root, projects_dir, exports_dir, project_dir(id), media_dir(id), cache_dir(id),
+class Workspace(root): root, projects_dir, exports_dir, proxies_dir, project_dir(id), media_dir(id), cache_dir(id),
     exists(id), save(project), load(id), list(), trash(id), delete(id), last_project_id(), set_last_project_id(id)
 write_json_atomic(path, data)
 
@@ -1132,7 +1165,8 @@ Workspace layout:
 <workspace>/settings.json                    {"lastProjectId": "proj_…"}
 <workspace>/projects/<projectId>/project.json
 <workspace>/projects/<projectId>/media/       files Saor Studios owns (uploads, recordings, downloads, copies)
-<workspace>/projects/<projectId>/cache/       thumbnails, filmstrips, waveforms, proxies (deletable)
+<workspace>/projects/<projectId>/cache/       thumbnails, filmstrips, waveforms (deletable)
+<workspace>/proxies/                          browser-playable proxies shared by all projects (deletable; 8.2)
 <workspace>/exports/                          default export folder
 <workspace>/trash/                            transient: a deleted project's folder while it is removed
 ```
@@ -1240,7 +1274,9 @@ media/library.py    class MediaLibrary:
                         async thumbnail(project, asset_id, time, height) -> Path
                         async filmstrip(project, asset_id, height, count) -> (Path, tileWidth)
                         async waveform(project, asset_id, peaks_per_second) -> dict
-                        ensure_proxy(asset, project_id=None) -> job | None
+                        proxy_path(asset) -> Path | None   # shared name for the file as it is now
+                        ensure_proxy(asset, project_id=None) -> job | None   # joins a running job for the file
+                        tidy_proxies() -> (adopted, removed)   # blocking; the start-up pass (8.2)
                         async shutdown()     # kill running proxy transcodes, delete partial files
 media/frames.py     thumbnails, filmstrip tiles, waveform peaks
 media/transcode.py  proxy_kind(asset), make_proxy(...), repair_duration(...)

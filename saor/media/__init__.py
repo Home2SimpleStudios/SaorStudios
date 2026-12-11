@@ -4,7 +4,9 @@ Plugs into the app through the extension protocol in `saor/app.py`.
 Nothing here needs FFmpeg at import or setup time; it is looked up on first use.
 """
 
+import asyncio
 import contextlib
+import sys
 
 
 def setup(services):
@@ -16,15 +18,20 @@ def setup(services):
 
 
 def mount(app, services):
-    """Add the media routes; the returned context stops proxy transcodes when the server shuts down."""
+    """Add the media routes; the returned context tidies the shared proxies before the server
+    takes requests and stops proxy transcodes when it shuts down."""
     from . import routes
 
     app.include_router(routes.router)
-    return _stop_on_exit(services)
+    return _lifespan(services)
 
 
 @contextlib.asynccontextmanager
-async def _stop_on_exit(services):
+async def _lifespan(services):
+    try:
+        await asyncio.to_thread(services.media.tidy_proxies)
+    except Exception as err:   # a cache tidy-up must never stop the server from starting
+        print(f"Could not tidy the preview copies: {type(err).__name__}: {err}", file=sys.stderr)
     try:
         yield
     finally:

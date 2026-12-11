@@ -42,6 +42,11 @@ test('usageCounts, filterAssets, assetMeta, proxyJob', () => {
   const jobs = [{ kind: 'proxy', assetId: 'a1', status: 'done' }, { kind: 'proxy', assetId: 'a1', status: 'running', progress: 0.5 }];
   assert.equal(proxyJob(jobs, 'a1').progress, 0.5);
   assert.equal(proxyJob(jobs, 'a2'), undefined);
+  // One job serves every asset that uses the same file, in any project.
+  const shared = [{ kind: 'proxy', assetId: 'a1', assetIds: ['a1', 'b7'], status: 'running', progress: 0.25 }];
+  assert.equal(proxyJob(shared, 'b7').progress, 0.25);
+  assert.equal(proxyJob(shared, 'a1').progress, 0.25);
+  assert.equal(proxyJob(shared, 'a2'), undefined);
 });
 
 test('bucketPeaks keeps the maximum of each bucket', () => {

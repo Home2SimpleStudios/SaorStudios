@@ -30,8 +30,11 @@ function naturalOf(texts, project, assets) {
   };
 }
 
+/** The asset ids a proxy job serves: one job can serve several assets that use the same file. */
+const proxyAssets = (job) => job.assetIds ?? [job.assetId];
+
 function proxyPending(assetId) {
-  return store.getState().jobs.some((j) => j.kind === 'proxy' && j.assetId === assetId && (j.status === 'queued' || j.status === 'running'));
+  return store.getState().jobs.some((j) => j.kind === 'proxy' && proxyAssets(j).includes(assetId) && (j.status === 'queued' || j.status === 'running'));
 }
 
 /** What the compositor draws for a layer: a text/shape raster, a media frame, a placeholder or null (loading). */
@@ -56,7 +59,7 @@ function proxyWatcher(pool) {
     for (const job of jobs) {
       if (!isDone(job) || seen.has(job.id)) continue;
       seen.add(job.id);
-      pool.reload(job.assetId);
+      for (const assetId of proxyAssets(job)) pool.reload(assetId);
     }
   };
 }
