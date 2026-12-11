@@ -70,5 +70,13 @@ export function exportParams(form, duration) {
   return { params };
 }
 
+/** Headline of an export job. Exports run one at a time, so a queued one is waiting its turn
+ *  (its message says how many are ahead), not stuck. */
+export function exportTitle(job) {
+  if (job.status === 'done') return 'Export complete';
+  if (job.status === 'failed') return 'Export failed';
+  return job.status === 'queued' ? 'Queued' : 'Rendering…';
+}
+
 /** Output height for an export width, keeping the project aspect (even, like the server). */
 export const outputHeight = (project, width) => even((width * project.height) / project.width);

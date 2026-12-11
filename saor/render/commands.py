@@ -67,14 +67,15 @@ async def get_audio_levels(ctx, p):
     "export_video", category="render",
     summary="Start exporting the timeline (or a time range) to an MP4, WebM or GIF file; returns a job id.",
     description="""
-Runs in the background: poll get_export_status with the returned jobId until its status
-is "done" (the file is at outputPath) or "failed" (job.error has FFmpeg's message). The
-project is snapshotted when the export starts, so you may keep editing. mp4 = H.264 +
-AAC (best compatibility), webm = VP9 + Opus, gif has no audio. Height follows the
-aspect ratio. A start at or past the end of the timeline -> invalid_state; an end past
-it is cut to it, with a warning. outputPath is optional: without it the file goes to
-the workspace's exports folder; an existing file is never overwritten. Empty timeline
-or a missing media file -> invalid_state; an encoder this FFmpeg lacks -> unsupported.""",
+Runs in the background: poll get_export_status with the jobId until its status is
+"done" (the file is at outputPath) or "failed" (job.error has FFmpeg's message).
+Exports run one at a time, in the order asked; the others wait as "queued". The
+project is copied when you call this, so you may keep editing. mp4 = H.264 + AAC,
+webm = VP9 + Opus, gif has no audio. Height follows the aspect ratio. Without
+outputPath the file goes to the workspace's exports folder; an existing file is
+never overwritten. Empty timeline, a start at or past its end or a missing media
+file -> invalid_state (an end past it is cut to it, with a warning); an encoder
+this FFmpeg lacks -> unsupported.""",
     params=obj({
         "format": string("Container/codec family.", enum=["mp4", "webm", "gif"], default="mp4"),
         "width": integer("Output width in pixels (default: project width).", 16, 7680),

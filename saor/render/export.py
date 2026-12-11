@@ -1,11 +1,18 @@
 """Export jobs: FFmpeg runs in a worker thread and reports progress as a `job` (kind "export").
 
-The project is snapshotted when the export starts, so later edits do not affect it.
-The worker thread reports through Jobs.update_threadsafe; the job registry ignores
-updates that arrive after a job finished, so a late progress line cannot revive a
-cancelled export. Nothing here blocks the event loop: `start` runs its FFmpeg
-capability check in a thread and `cancel` only kills the process (the worker
-thread reaps it and deletes the partial file).
+Exports queue: at most MAX_RUNNING run at once; the others stay `queued`, in the order
+they were asked for, with their place in line as the job `message`. The queue
+(`_waiting`, `_running`) is only touched on the event loop. A job's worker thread is
+started when its turn comes, and when it ends it hops back onto the loop
+(Jobs.call_soon) to start the next one, so a failed or cancelled export frees the
+slot just like a finished one.
+
+The project is snapshotted when export_video is called, so later edits do not affect
+it, however long it waits. The worker thread reports through Jobs.update_threadsafe;
+the job registry ignores updates that arrive after a job finished, so a late progress
+line cannot revive a cancelled export. Nothing here blocks the event loop: `start`
+runs its FFmpeg capability check in a thread and `cancel` only kills the process (the
+worker thread reaps it and deletes the partial file).
 """
 
 import asyncio
@@ -42,6 +49,10 @@ FORMATS = {
             "args": lambda q: ["-loop", "0"], "audio_args": []},
 }
 PROGRESS_EVERY = 0.25  # s between progress broadcasts
+# Exports that may encode at the same time. One x264/VP9 encode already uses every core, so a
+# second one alongside does not finish the pair much sooner; it only doubles the memory (a
+# 1080x1920 export can take over 2 GB, and five at once failed in x264's allocator).
+MAX_RUNNING = 1
 
 
 class Exporter:
@@ -51,12 +62,15 @@ class Exporter:
         self._procs = {}            # job id -> Popen
         self._cancelled = set()
         self._lock = threading.Lock()
-        self.threads = {}           # job id -> worker thread (tests join them)
+        self.threads = {}           # job id -> worker thread, once the job has started (tests join them)
+        self._waiting = {}          # job id -> (project, settings, path), in line order (event loop only)
+        self._running = set()       # ids whose worker thread has not ended yet (event loop only)
+        self._closing = False       # set by shutdown(): nothing starts any more
 
     # ------------------------------------------------------------ public
 
     async def start(self, project, options):
-        """Validate, snapshot the project, create the job and start the worker.
+        """Validate, snapshot the project, create the job and put it in line (it starts now if no export runs).
         Returns the job dict and a list of warnings (a range end past the timeline is cut to it)."""
         project = copy.deepcopy(project)
         fmt = options.get("format", "mp4")
@@ -95,27 +109,33 @@ class Exporter:
             settings = {"fmt": fmt, "start": start, "end": end, "width": width, "fps": fps,
                         "include_audio": include_audio, "quality": options.get("quality", "high"),
                         "frames": out["frames"]}
-            worker = threading.Thread(target=self._run, args=(job["id"], project, settings, path),
-                                      name=f"export-{job['id']}", daemon=True)
-            self.threads[job["id"]] = worker
-            worker.start()
         except BaseException:
             _remove(path)   # the name was reserved above; do not leave an empty file behind
             raise
-        return dict(job), warnings
+        self._waiting[job["id"]] = (project, settings, path)
+        self._dispatch()
+        return dict(job), warnings   # its message says "starting" or its place in line
 
     def status(self, job_id):
         return dict(self._export_job(job_id))
 
     def cancel(self, job_id, message="cancelled"):
-        """Mark a queued/running export cancelled and kill its FFmpeg without waiting.
+        """Mark a queued/running export cancelled.
 
-        The worker thread notices, reaps the process and deletes the partial file.
+        One still waiting in line is dropped and its reserved file deleted: FFmpeg never starts.
+        A started one has its FFmpeg killed without waiting; the worker thread notices, reaps the
+        process, deletes the partial file and then lets the next export start.
         """
         job = self._export_job(job_id)
         if job["status"] not in ("queued", "running"):
             raise CommandError("invalid_state", f"Export {job_id} already finished with status '{job['status']}'; "
                                                 "there is nothing to cancel.")
+        waiting = self._waiting.pop(job_id, None)
+        if waiting is not None:
+            _remove(waiting[2])
+            job = self.jobs.update(job_id, status="cancelled", message=message)
+            self._dispatch()   # the ones behind it move up a place
+            return dict(job)
         with self._lock:
             self._cancelled.add(job_id)
             proc = self._procs.get(job_id)
@@ -125,6 +145,7 @@ class Exporter:
 
     async def shutdown(self):
         """Server shutdown: cancel every unfinished export and wait until its partial file is gone."""
+        self._closing = True   # first, so a worker ending meanwhile cannot start the next one in line
         live = [j["id"] for j in self.jobs.list("export") if j["status"] in ("queued", "running")]
         for job_id in live:
             self.cancel(job_id, message="stopped because the server shut down")
@@ -133,6 +154,46 @@ class Exporter:
 
     def list(self):
         return self.jobs.list("export")
+
+    # ------------------------------------------------------------ queue (event loop only)
+
+    def _dispatch(self):
+        """Start waiting exports while a slot is free, then tell the others their place in line."""
+        if self._closing:
+            return
+        while self._waiting and len(self._running) < MAX_RUNNING:
+            job_id = next(iter(self._waiting))
+            project, settings, path = self._waiting.pop(job_id)
+            self.jobs.update(job_id, message="starting")
+            worker = threading.Thread(target=self._run, args=(job_id, project, settings, path),
+                                      name=f"export-{job_id}", daemon=True)
+            try:
+                worker.start()
+            except Exception as err:   # e.g. the machine is out of threads: fail this one, never stall the line
+                _remove(path)
+                self.jobs.update(job_id, status="failed", message="export failed", error=f"could not start: {err}")
+                continue
+            self._running.add(job_id)
+            self.threads[job_id] = worker
+        for place, job_id in enumerate(self._waiting):
+            ahead = len(self._running) + place
+            text = f"waiting for {ahead} earlier export{'' if ahead == 1 else 's'} to finish"
+            if self.jobs.get(job_id)["message"] != text:
+                self.jobs.update(job_id, message=text)
+
+    def _finished(self, job_id):
+        """A worker thread ended: free its slot and start the next export.
+
+        Jobs.call_soon runs this on the event loop. Only when that loop is already closed (the
+        server is gone) does it run on the ending worker thread itself; then it must start
+        nothing: only the event loop starts workers, and nothing runs after the server stopped.
+        """
+        self._running.discard(job_id)
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:   # on the worker thread: see above
+            return
+        self._dispatch()
 
     # ------------------------------------------------------------ worker
 
@@ -181,6 +242,8 @@ class Exporter:
             if job_id in self._cancelled:
                 _remove(path)
             shutil.rmtree(tmp, ignore_errors=True)
+            # Last: FFmpeg has exited and its files are gone, so the next export may start now.
+            self.jobs.call_soon(self._finished, job_id)
 
     # ------------------------------------------------------------ helpers
 

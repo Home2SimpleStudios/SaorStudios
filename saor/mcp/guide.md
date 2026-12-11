@@ -361,4 +361,7 @@ to back. Because every frame is a function of page time, the cuts do not show.
 - Exports go to the workspace `exports` folder unless you give `outputPath`;
   leave it out unless the user named a place. `export_video` accepts
   `start`/`end` for a range (an `end` past the timeline is cut to its end) and
-  `format` mp4, webm or gif. `cancel_export` stops a running export.
+  `format` mp4, webm or gif. Exports run one at a time: start several and the
+  later ones stay `queued` (their `message` says how many are ahead) and start
+  by themselves; poll each `jobId`. `cancel_export` stops a queued or running
+  export.
